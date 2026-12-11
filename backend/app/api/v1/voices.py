@@ -1,0 +1,273 @@
+import random
+import shutil
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Response, UploadFile
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.db import SessionLocal, get_db
+from app.deps import get_current_family
+from app.errors import ApiError
+from app.models.entities import ConsentPhrase, Family, Job, Voice, utcnow
+from app.providers.factory import get_providers
+from app.schemas.dto import ConsentPhraseOut, JobOut, VoiceOut, VoicePatchIn
+from app.services.domain import ROLE_EMOJI, get_primary_child, log_interaction
+
+router = APIRouter(tags=["Voices & Jobs"])
+
+ALLOWED_AUDIO_EXTS = {".wav", ".m4a", ".mp3", ".aac", ".caf", ".ogg"}
+MAX_AUDIO_BYTES = 5 * 1024 * 1024
+ALLOWED_ROLES = {"妈妈", "爸爸", "爷爷", "奶奶", "外公", "外婆", "其他"}
+
+
+def _validate_audio_file(upload: UploadFile, data: bytes, label: str) -> str:
+    ext = Path(upload.filename or "audio.wav").suffix.lower() or ".wav"
+    if ext not in ALLOWED_AUDIO_EXTS:
+        raise ApiError(400, "invalid_audio_format", f"{label} 仅支持 wav/m4a 等音频格式。")
+    if len(data) == 0:
+        raise ApiError(400, "empty_audio", f"{label} 音频不能为空。")
+    if len(data) > MAX_AUDIO_BYTES:
+        raise ApiError(400, "audio_too_large", f"{label} 音频不能超过 5MB。")
+    return ext
+
+
+def _run_voice_clone_job(job_id: str, voice_id: str, role: str, style: str, sample_paths: list[str]) -> None:
+    db = SessionLocal()
+    try:
+        job = db.get(Job, job_id)
+        voice = db.get(Voice, voice_id)
+        if job is None or voice is None:
+            return
+        job.status = "running"
+        db.commit()
+
+        providers = get_providers()
+        providers.voice_clone.clone_voice(role=role, style=style, sample_paths=sample_paths)
+
+        voice.status = "ready"
+        job.status = "succeeded"
+        job.result_id = voice.id
+        db.commit()
+    except Exception as exc:  # pragma: no cover
+        db.rollback()
+        job = db.get(Job, job_id)
+        voice = db.get(Voice, voice_id)
+        if job:
+            job.status = "failed"
+            job.error = str(exc)
+        if voice:
+            voice.status = "failed"
+        db.commit()
+    finally:
+        db.close()
+
+
+@router.get("/voices", response_model=list[VoiceOut], summary="获取家庭声音库")
+def list_voices(
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> list[VoiceOut]:
+    rows = list(
+        db.scalars(
+            select(Voice).where(Voice.family_id == family.id).order_by(Voice.created_at.asc())
+        )
+    )
+    return [VoiceOut.model_validate(v) for v in rows]
+
+
+@router.post("/voices/consent-phrase", response_model=ConsentPhraseOut, summary="生成随机声纹授权口令")
+def create_consent_phrase(
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> ConsentPhraseOut:
+    digits = "".join(str(random.randint(0, 9)) for _ in range(4))
+    phrase = f"本人自愿授权晚安星语录制声纹，仅用于家庭内部儿童陪伴，授权码 {digits}。"
+    expires_at = utcnow() + timedelta(minutes=10)
+    row = ConsentPhrase(family_id=family.id, phrase=phrase, expires_at=expires_at, used=False)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return ConsentPhraseOut(phrase_id=row.id, phrase=row.phrase, expires_at=row.expires_at)
+
+
+@router.post("/voices", response_model=JobOut, status_code=202, summary="提交声纹样本并异步克隆")
+async def create_voice(
+    background_tasks: BackgroundTasks,
+    role: str = Form(...),
+    style: str = Form("温柔哄睡"),
+    phrase_id: str = Form(..., alias="phraseId"),
+    consent_agreed: bool = Form(..., alias="consentAgreed"),
+    consent_audio: UploadFile = File(..., alias="consentAudio"),
+    samples: list[UploadFile] = File(...),
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> JobOut:
+    if role not in ALLOWED_ROLES:
+        raise ApiError(400, "invalid_role", f"不支持的家庭角色：{role}")
+    if not consent_agreed:
+        raise ApiError(400, "consent_required", "请先勾选同意声纹授权协议。")
+    if len(samples) != 3:
+        raise ApiError(400, "invalid_sample_count", "请录制并上传 3 句引导朗读音频。")
+
+    cp = db.scalar(
+        select(ConsentPhrase).where(
+            ConsentPhrase.id == phrase_id,
+            ConsentPhrase.family_id == family.id,
+        )
+    )
+    if cp is None:
+        raise ApiError(400, "invalid_consent_phrase", "授权口令不存在或不属于当前家庭。")
+    if cp.used:
+        raise ApiError(400, "consent_phrase_used", "该授权口令已被使用，请重新获取。")
+    expires_at = cp.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
+        raise ApiError(400, "consent_phrase_expired", "授权口令已过期，请重新获取。")
+
+    consent_bytes = await consent_audio.read()
+    consent_ext = _validate_audio_file(consent_audio, consent_bytes, "授权口令录音")
+
+    sample_blobs: list[tuple[bytes, str]] = []
+    for idx, sfile in enumerate(samples, start=1):
+        data = await sfile.read()
+        ext = _validate_audio_file(sfile, data, f"第 {idx} 句样本")
+        sample_blobs.append((data, ext))
+
+    child = get_primary_child(db, family)
+    voice = Voice(
+        family_id=family.id,
+        name=f"{role}的声音",
+        role=role,
+        style=style.strip() or "温柔哄睡",
+        emoji=ROLE_EMOJI.get(role, "🎙️"),
+        status="processing",
+        is_default=False,
+        consent_at=utcnow(),
+        consent_phrase=cp.phrase,
+        sample_text=f"{child.name}，这是{role}专门为你录制的温暖声音礼物哦！",
+    )
+    db.add(voice)
+    db.flush()
+
+    voice_dir = settings.media_path / "voices" / voice.id
+    voice_dir.mkdir(parents=True, exist_ok=True)
+    (voice_dir / f"consent{consent_ext}").write_bytes(consent_bytes)
+    saved_paths: list[str] = []
+    for idx, (blob, ext) in enumerate(sample_blobs, start=1):
+        p = voice_dir / f"sample_{idx}{ext}"
+        p.write_bytes(blob)
+        saved_paths.append(str(p))
+
+    voice.sample_dir = str(voice_dir)
+    cp.used = True
+
+    job = Job(family_id=family.id, kind="voiceClone", status="queued", result_id=voice.id)
+    db.add(job)
+    log_interaction(
+        db,
+        family.id,
+        log_type="voice",
+        detail=f"授权并提交克隆「{voice.name}」（{voice.style}）",
+        mood="家庭共建",
+    )
+    db.commit()
+    db.refresh(job)
+
+    background_tasks.add_task(_run_voice_clone_job, job.id, voice.id, voice.role, voice.style, saved_paths)
+    return JobOut.model_validate(job)
+
+
+@router.patch("/voices/{voice_id}", response_model=VoiceOut, summary="设为默认讲述声音")
+def patch_voice(
+    voice_id: str,
+    body: VoicePatchIn,
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> VoiceOut:
+    voice = db.scalar(
+        select(Voice).where(Voice.id == voice_id, Voice.family_id == family.id)
+    )
+    if voice is None:
+        raise ApiError(404, "voice_not_found", "未找到对应声音。")
+    if body.is_default:
+        others = db.scalars(select(Voice).where(Voice.family_id == family.id))
+        for other in others:
+            other.is_default = other.id == voice.id
+        log_interaction(
+            db,
+            family.id,
+            log_type="voice",
+            detail=f"将「{voice.name}」设为默认讲述声音",
+            mood="情绪平稳",
+        )
+    db.commit()
+    db.refresh(voice)
+    return VoiceOut.model_validate(voice)
+
+
+@router.delete("/voices/{voice_id}", status_code=204, summary="一键永久销毁声纹")
+def delete_voice(
+    voice_id: str,
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> Response:
+    voice = db.scalar(
+        select(Voice).where(Voice.id == voice_id, Voice.family_id == family.id)
+    )
+    if voice is None:
+        raise ApiError(404, "voice_not_found", "未找到对应声音。")
+
+    ready_voices = list(
+        db.scalars(
+            select(Voice).where(Voice.family_id == family.id, Voice.status == "ready")
+        )
+    )
+    if voice.status == "ready" and len(ready_voices) <= 1:
+        raise ApiError(409, "cannot_delete_last_voice", "至少需要保留一个可用的家庭声音。")
+
+    sample_dir = voice.sample_dir
+    was_default = voice.is_default
+    voice_name = voice.name
+
+    db.delete(voice)
+    db.flush()
+
+    if was_default:
+        fallback = db.scalar(
+            select(Voice)
+            .where(Voice.family_id == family.id, Voice.status == "ready")
+            .order_by(Voice.created_at.asc())
+            .limit(1)
+        )
+        if fallback:
+            fallback.is_default = True
+
+    log_interaction(
+        db,
+        family.id,
+        log_type="voice",
+        detail=f"已永久销毁「{voice_name}」声纹及录音样本",
+        mood="隐私安全",
+    )
+    db.commit()
+
+    if sample_dir and Path(sample_dir).exists():
+        shutil.rmtree(sample_dir, ignore_errors=True)
+
+    return Response(status_code=204)
+
+
+@router.get("/jobs/{job_id}", response_model=JobOut, summary="查询异步任务状态")
+def get_job(
+    job_id: str,
+    family: Family = Depends(get_current_family),
+    db: Session = Depends(get_db),
+) -> JobOut:
+    job = db.scalar(select(Job).where(Job.id == job_id, Job.family_id == family.id))
+    if job is None:
+        raise ApiError(404, "job_not_found", "未找到对应任务。")
+    return JobOut.model_validate(job)

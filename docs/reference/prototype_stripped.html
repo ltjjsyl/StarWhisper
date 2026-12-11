@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>晚安星语 StarWhisper — AI 家庭语音陪伴 App 产品设计方案与可交互原型</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", "Inter", "Noto Sans SC", "PingFang SC", sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: #F5F5F7;
+      color: #1D1D1F;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hide scrollbar inside iPhone screen for native feel */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* iPhone 16 Pro Chassis */
+    .iphone-frame {
+      width: 382px;
+      max-width: 100%;
+      height: 780px;
+      border-radius: 52px;
+      background: #1C1C1E;
+      padding: 11px;
+      box-shadow:
+        0 32px 64px -16px rgba(15, 23, 42, 0.28),
+        0 0 0 2px #3A3A3C,
+        inset 0 0 0 2px #000;
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    .iphone-screen {
+      width: 100%;
+      height: 100%;
+      border-radius: 42px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.45s ease, color 0.35s ease;
+    }
+
+    /* Dynamic Island */
+    .dynamic-island {
+      width: 114px;
+      height: 31px;
+      background: #000;
+      border-radius: 20px;
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      transition: width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .dynamic-island.expanded {
+      width: 210px;
+    }
+
+    /* Animations */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 3.8s ease-in-out infinite; }
+
+    @keyframes breatheGlow {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+    .animate-breathe { animation: breatheGlow 3.2s ease-in-out infinite; }
+
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+    .wave-bar {
+      width: 3px;
+      border-radius: 99px;
+      animation: waveBar 0.9s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    .star-twinkle { animation: twinkle 2.8s ease-in-out infinite; }
+
+    /* Theme Definitions for iPhone Screen */
+    /* Direction A: Moonlit Storybook (月光绘本风) */
+    .theme-moonlit .child-canvas {
+      background: linear-gradient(180deg, #161C38 0%, #232B52 52%, #2B2D4E 100%);
+      color: #FFF9EC;
+    }
+    .theme-moonlit .child-card {
+      background: rgba(255, 249, 236, 0.10);
+      border: 1px solid rgba(255, 224, 150, 0.22);
+      backdrop-filter: blur(12px);
+      color: #FFF9EC;
+      border-radius: 26px;
+    }
+    .theme-moonlit .child-card-primary {
+      background: linear-gradient(135deg, #F6C567 0%, #E79B4C 100%);
+      color: #1B182E;
+      border-radius: 26px;
+      box-shadow: 0 10px 24px rgba(246, 197, 103, 0.28);
+    }
+    .theme-moonlit .child-muted { color: rgba(255, 244, 218, 0.72); }
+    .theme-moonlit .accent-btn { background: #F5BE58; color: #1A1730; }
+    .theme-moonlit .parent-accent { color: #4338CA; }
+    .theme-moonlit .parent-accent-bg { background: #4338CA; color: #fff; }
+    .theme-moonlit .parent-soft-bg { background: #EEF2FF; color: #3730A3; }
+
+    /* Direction B: Plush Cloud Tactile (毛绒云朵风) */
+    .theme-plush .child-canvas {
+      background: linear-gradient(180deg, #FFF5EC 0%, #FFEFE4 55%, #F4F9F5 100%);
+      color: #4A3531;
+    }
+    .theme-plush .child-card {
+      background: #FFFFFF;
+      border: 2px solid #FFE2D2;
+      box-shadow: 0 8px 0 #F5D5C4, 0 14px 24px rgba(217, 146, 114, 0.14);
+      color: #4A3531;
+      border-radius: 30px;
+    }
+    .theme-plush .child-card-primary {
+      background: linear-gradient(135deg, #FF9E80 0%, #FF7B6B 100%);
+      color: #FFFFFF;
+      border-radius: 30px;
+      box-shadow: 0 8px 0 #DF6254, 0 14px 26px rgba(255, 123, 107, 0.28);
+    }
+    .theme-plush .child-muted { color: #8D6E63; }
+    .theme-plush .accent-btn { background: #FF8A75; color: #FFFFFF; }
+    .theme-plush .parent-accent { color: #E05D4E; }
+    .theme-plush .parent-accent-bg { background: #FF7B6B; color: #fff; }
+    .theme-plush .parent-soft-bg { background: #FFF0EC; color: #C94A3B; }
+
+    /* Direction C: Nordic Wood & Paper (自然木作绘本风) */
+    .theme-nordic .child-canvas {
+      background: linear-gradient(180deg, #F6F1E7 0%, #EFE8DA 100%);
+      color: #36322B;
+    }
+    .theme-nordic .child-card {
+      background: #FCF9F3;
+      border: 1px solid #DFD5C3;
+      box-shadow: 0 4px 12px rgba(72, 60, 44, 0.06);
+      color: #36322B;
+      border-radius: 22px;
+    }
+    .theme-nordic .child-card-primary {
+      background: linear-gradient(135deg, #6E8B74 0%, #56735C 100%);
+      color: #FCF9F3;
+      border-radius: 22px;
+      box-shadow: 0 8px 18px rgba(86, 115, 92, 0.22);
+    }
+    .theme-nordic .child-muted { color: #787166; }
+    .theme-nordic .accent-btn { background: #C86D4B; color: #FFFFFF; }
+    .theme-nordic .parent-accent { color: #4E6B54; }
+    .theme-nordic .parent-accent-bg { background: #56735C; color: #fff; }
+    .theme-nordic .parent-soft-bg { background: #EAF1EC; color: #3D5642; }
+
+    /* Bedtime Sanctuary Override (Always warm low-blue-light) */
+    .bedtime-sanctuary {
+      background: radial-gradient(circle at 50% 18%, #2C2E57 0%, #161830 58%, #0E1022 100%) !important;
+      color: #FFF6E3 !important;
+    }
+
+    /* iOS Toggle Switch */
+    .ios-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: #D1D1D6;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.22s ease;
+      flex-shrink: 0;
+    }
+    .ios-switch.on { background: #34C759; }
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ios-switch.on::after { transform: translateX(18px); }
+
+    /* Toast */
+    .studio-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(28, 28, 30, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+    }
+    .studio-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-900 via-indigo-700 to-amber-400 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="moon-star" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">晚安星语 · StarWhisper</h1>
+          <p class="text-[11px] text-slate-500 truncate">iOS 原生 AI 家庭语音陪伴 App 设计方案与原型</p>
+        </div>
+      </div>
+
+      <!-- Studio Main Tabs -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl shrink-0" role="tablist">
+        <button data-studio-tab="prototype" class="studio-tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm">
+          可交互原型
+        </button>
+        <button data-studio-tab="directions" class="studio-tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+          三套视觉方向
+        </button>
+        <button data-studio-tab="proposal" class="studio-tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+          产品设计方案
+        </button>
+      </nav>
+
+      <!-- Desktop Theme Quick Switcher -->
+      <div class="hidden lg:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl shrink-0">
+        <button data-theme-pick="moonlit" class="theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-indigo-950 text-amber-200 shadow-sm">
+          🌙 月光绘本
+        </button>
+        <button data-theme-pick="plush" class="theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          ☁️ 毛绒云朵
+        </button>
+        <button data-theme-pick="nordic" class="theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900">
+          🪵 自然木作
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================== -->
+    <!-- VIEW 1: INTERACTIVE PROTOTYPE STUDIO                  -->
+    <!-- ===================================================== -->
+    <section id="studio-prototype" class="studio-view">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Control & Design Context Column -->
+        <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+
+          <!-- Theme Selector Card -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4 text-indigo-600"></i>
+                实时切换视觉设计方向
+              </h2>
+              <button data-jump-tab="directions" class="text-xs font-medium text-indigo-600 hover:underline">查看详细对比 →</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5" id="theme-card-selector">
+              <button data-theme-pick="moonlit" class="theme-card-opt text-left p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition-all">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="w-3 h-3 rounded-full bg-[#1C2346] inline-block"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#F5BE58] inline-block"></span>
+                </div>
+                <div class="text-xs font-bold text-slate-900">月光绘本风</div>
+                <div class="text-[10px] text-indigo-700 font-medium mt-0.5">推荐 · 护眼哄睡</div>
+              </button>
+              <button data-theme-pick="plush" class="theme-card-opt text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-orange-300 transition-all">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="w-3 h-3 rounded-full bg-[#FF8A75] inline-block"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#FFF2E6] border border-orange-200 inline-block"></span>
+                </div>
+                <div class="text-xs font-bold text-slate-900">毛绒云朵风</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">2-5岁 · 触感童趣</div>
+              </button>
+              <button data-theme-pick="nordic" class="theme-card-opt text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-300 transition-all">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="w-3 h-3 rounded-full bg-[#56735C] inline-block"></span>
+                  <span class="w-3 h-3 rounded-full bg-[#EFE8DA] border border-stone-300 inline-block"></span>
+                </div>
+                <div class="text-xs font-bold text-slate-900">自然木作风</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">极简 · 蒙氏美学</div>
+              </button>
+            </div>
+            <p id="active-theme-summary" class="mt-3 text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl">
+              <strong>方向 A · 月光绘本风（主推方案）：</strong>以深夜柔靛蓝与暖琥珀月光为基调，天然降低夜间蓝光刺激，结合手绘水彩质感角色「小星熊」，让睡前陪伴从视觉上就进入安静、安全、被拥抱的入睡仪式。
+            </p>
+          </div>
+
+          <!-- Quick Jump Scenarios -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
+              <i data-lucide="compass" class="w-4 h-4 text-amber-500"></i>
+              7 大核心功能快捷体验
+            </h2>
+            <div class="grid grid-cols-2 gap-2">
+              <button data-quick-nav="child:bedtime" class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-left transition-all col-span-2">
+                <span class="w-8 h-8 rounded-lg bg-amber-400/20 text-amber-700 flex items-center justify-center shrink-0">🌙</span>
+                <div>
+                  <div class="text-xs font-bold text-slate-900">睡前陪伴（核心重点 · 含真实白噪音音频）</div>
+                  <div class="text-[11px] text-slate-600">父母声音讲故事 → 晚安对话 → 哄睡儿歌与雨声渐弱</div>
+                </div>
+              </button>
+              <button data-quick-nav="child:story" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>✨</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">AI 故事生成</div>
+                  <div class="text-[10px] text-slate-500">儿童纯图标选故事</div>
+                </div>
+              </button>
+              <button data-quick-nav="child:chat" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>🎙️</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">AI 语音互动</div>
+                  <div class="text-[10px] text-slate-500">自然语音对话角色</div>
+                </div>
+              </button>
+              <button data-quick-nav="parent:voices" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>👩‍👧</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">父母声音克隆</div>
+                  <div class="text-[10px] text-slate-500">授权录制与声纹合成</div>
+                </div>
+              </button>
+              <button data-quick-nav="parent:family" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>📸</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">家庭故事工坊</div>
+                  <div class="text-[10px] text-slate-500">照片+语音转绘本</div>
+                </div>
+              </button>
+              <button data-quick-nav="parent:memories" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>⭐</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">成长记忆</div>
+                  <div class="text-[10px] text-slate-500">收藏故事与成长节点</div>
+                </div>
+              </button>
+              <button data-quick-nav="parent:controls" class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 text-left transition-all">
+                <span>🛡️</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-900">家长控制</div>
+                  <div class="text-[10px] text-slate-500">时长/审核/互动记录</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive State Sync Explanation -->
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+            <h3 class="text-xs font-bold text-slate-900 mb-2 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+              双端数据实时联动提示
+            </h3>
+            <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+              <li>• 在<strong>家长端「声音工坊」</strong>新克隆的声音，会立即出现在<strong>儿童端「睡前陪伴」与「AI 故事」</strong>的声音选择中。</li>
+              <li>• 在<strong>家长端「家庭故事工坊」</strong>生成的照片故事，会立即同步到<strong>儿童端「家庭故事」</strong>书架。</li>
+              <li>• 在<strong>儿童端「聊聊吧」</strong>的语音对话和故事收藏，会实时写入<strong>家长端「互动记录」与「成长记忆」</strong>。</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Right/Center Live iPhone Prototype Column -->
+        <div class="lg:col-span-7 flex flex-col items-center order-1 lg:order-2">
+
+          <!-- Mode Switcher Pill above iPhone -->
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+            <div class="inline-flex bg-white p-1 rounded-full border border-slate-200 shadow-sm">
+              <button data-device-mode="child" class="device-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition-all">
+                🧸 儿童端 (2-8岁)
+              </button>
+              <button data-device-mode="parent" class="device-mode-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                👤 家长端 (管理)
+              </button>
+              <button data-device-mode="lockscreen" class="device-mode-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all">
+                📱 睡前锁屏 / 灵动岛
+              </button>
+            </div>
+
+            <button id="global-audio-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm transition-all">
+              <span id="global-audio-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+              <span id="global-audio-label">哄睡音频未播放</span>
+            </button>
+          </div>
+
+          <!-- iPhone 16 Pro Frame -->
+          <div class="iphone-frame theme-moonlit" id="iphone-chassis">
+            <div class="iphone-screen" id="iphone-screen">
+              <!-- Dynamic Island -->
+              <div class="dynamic-island" id="dynamic-island">
+                <div class="flex items-center gap-1.5">
+                  <span id="di-icon" class="text-[11px] hidden">🌙</span>
+                  <span id="di-text" class="text-[10px] text-amber-200 font-medium hidden truncate max-w-[110px]">妈妈的声音 · 哄睡中</span>
+                </div>
+                <div class="flex items-center gap-0.5" id="di-waves">
+                  <div class="w-2.5 h-2.5 rounded-full bg-[#1C1C2E] border border-[#2C2C3E]"></div>
+                </div>
+              </div>
+
+              <!-- iOS Status Bar -->
+              <div id="ios-status-bar" class="h-12 px-7 pt-2.5 flex items-center justify-between text-[12px] font-semibold z-30 select-none shrink-0">
+                <span>20:45</span>
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                  <div class="flex items-center gap-0.5">
+                    <div class="w-5 h-2.5 rounded-[3px] border border-current p-[1px] flex items-center">
+                      <div class="w-3.5 h-full bg-current rounded-[1px]"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Screen Content Container -->
+              <div id="phone-viewport" class="flex-1 overflow-y-auto no-scrollbar relative flex flex-col">
+                <!-- Rendered by JS -->
+              </div>
+
+              <!-- Parental Gate Modal (Inside iPhone) -->
+              <div id="parent-gate-modal" class="hidden absolute inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-5">
+                <div class="bg-white text-slate-900 rounded-3xl p-5 w-full max-w-[300px] shadow-2xl text-center">
+                  <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                  </div>
+                  <h3 class="text-base font-bold">进入家长端</h3>
+                  <p class="text-xs text-slate-500 mt-1">为防止宝宝误触，请完成家长算术验证</p>
+                  <div class="my-4 py-3 bg-slate-100 rounded-2xl text-xl font-bold tracking-wider text-slate-800" id="gate-question">3 × 4 = ?</div>
+                  <div class="grid grid-cols-3 gap-2 mb-3" id="gate-options">
+                    <!-- Buttons injected by JS -->
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <button id="gate-cancel-btn" class="text-xs text-slate-500 hover:text-slate-700 font-medium px-2 py-1">取消</button>
+                    <button id="gate-skip-btn" class="text-xs text-indigo-600 hover:underline font-medium px-2 py-1">演示一键进入</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Home Indicator -->
+              <div class="h-5 flex items-center justify-center shrink-0 z-30 pointer-events-none" id="ios-home-bar">
+                <div class="w-32 h-1 rounded-full bg-current opacity-30"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 2: THREE DIFFERENTIATED VISUAL DIRECTIONS        -->
+    <!-- ===================================================== -->
+    <section id="studio-directions" class="studio-view hidden space-y-6">
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">三套差异化视觉设计方向探索</h2>
+        <p class="text-sm text-slate-600 mt-1">
+          针对「2–8 岁儿童易用性」「睡前低刺激护眼」与「家长审美信任感」三个核心维度，探索了三套风格截然不同的视觉体系。点击任意方向的<strong>「应用到可交互原型」</strong>即可实时预览整套 iOS 界面变化。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Direction A -->
+        <article class="bg-white rounded-3xl border-2 border-indigo-500 shadow-sm overflow-hidden flex flex-col">
+          <div class="relative bg-[#181F3E] p-5 text-amber-50">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400 text-indigo-950 mb-3">
+              ⭐ 推荐主方向 · 最契合睡前陪伴
+            </span>
+            <div class="flex items-center gap-4">
+              <img src="DATA[data:image/jpeg;base64,/9j/4AA...len=122763]" alt="月光绘本风小星熊" class="w-24 h-24 rounded-2xl object-cover shadow-lg border border-amber-200/30 shrink-0" />
+              <div>
+                <h3 class="text-lg font-bold text-white">方向 A：月光绘本风</h3>
+                <p class="text-xs text-amber-200/90 mt-0.5">Moonlit Storybook</p>
+                <p class="text-xs text-indigo-200 mt-2 leading-relaxed">经典童话水彩质感 + 暖琥珀月光照明，营造安全、安静的睡前仪式感。</p>
+              </div>
+            </div>
+          </div>
+          <div class="p-5 flex-1 flex flex-col space-y-4">
+            <div>
+              <div class="text-xs font-bold text-slate-900 mb-2">核心色彩系统 (Color Tokens)</div>
+              <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
+                <div><div class="h-8 rounded-lg bg-[#161C38] mb-1"></div><span class="text-slate-600">静夜蓝</span></div>
+                <div><div class="h-8 rounded-lg bg-[#2B2D4E] mb-1"></div><span class="text-slate-600">星幕紫</span></div>
+                <div><div class="h-8 rounded-lg bg-[#F5BE58] mb-1"></div><span class="text-slate-600">月光金</span></div>
+                <div><div class="h-8 rounded-lg bg-[#FFF9EC] border border-slate-200 mb-1"></div><span class="text-slate-600">绘本米</span></div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1.5">
+              <div><strong class="text-slate-800">字体与圆角：</strong>SF Pro Rounded + 26pt 柔和圆角 + 毛玻璃微光卡片</div>
+              <div><strong class="text-slate-800">情感与场景优势：</strong>深色低蓝光基底直接服务于夜间睡前使用，不刺眼、不引发睡前过度兴奋，且家长端切回浅色清透卡片，双端区分明确。</div>
+              <div><strong class="text-slate-800">适用年龄：</strong>2–8 岁全龄段通吃，尤其适合晚间陪伴。</div>
+            </div>
+            <div class="pt-2 mt-auto">
+              <button data-apply-theme="moonlit" class="w-full py-2.5 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-amber-200 text-xs font-bold transition-all">
+                应用「月光绘本风」到交互原型 →
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Direction B -->
+        <article class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="relative bg-gradient-to-br from-[#FFF3E8] to-[#FFE3D3] p-5 text-[#4A3531]">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FF7B6B] text-white mb-3">
+              ☁️ 触感童趣 · 低龄宝宝最爱
+            </span>
+            <div class="flex items-center gap-4">
+              <img src="DATA[data:image/jpeg;base64,/9j/4AA...len=37495]" alt="毛绒云朵风小软兔" class="w-24 h-24 rounded-2xl object-cover shadow-md border-2 border-white shrink-0" />
+              <div>
+                <h3 class="text-lg font-bold">方向 B：毛绒云朵风</h3>
+                <p class="text-xs text-[#A85A4B] mt-0.5">Plush Cloud Tactile</p>
+                <p class="text-xs text-[#7D5850] mt-2 leading-relaxed">软糯 3D 毛毡粘土风 + 棉花糖立体大按钮，像怀里的安抚玩偶一样亲切。</p>
+              </div>
+            </div>
+          </div>
+          <div class="p-5 flex-1 flex flex-col space-y-4">
+            <div>
+              <div class="text-xs font-bold text-slate-900 mb-2">核心色彩系统 (Color Tokens)</div>
+              <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
+                <div><div class="h-8 rounded-lg bg-[#FFF5EC] border border-orange-200 mb-1"></div><span class="text-slate-600">奶油白</span></div>
+                <div><div class="h-8 rounded-lg bg-[#FF8A75] mb-1"></div><span class="text-slate-600">蜜桃珊瑚</span></div>
+                <div><div class="h-8 rounded-lg bg-[#FFE2D2] mb-1"></div><span class="text-slate-600">云朵粉</span></div>
+                <div><div class="h-8 rounded-lg bg-[#4A3531] mb-1"></div><span class="text-slate-600">可可棕</span></div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1.5">
+              <div><strong class="text-slate-800">字体与圆角：</strong>圆润粗体 + 30pt 超大圆角 + 软弹性按压底影（拟物玩具感）</div>
+              <div><strong class="text-slate-800">情感与场景优势：</strong>极强的「可点击性（Affordance）」，2–5 岁不识字幼童也能凭直觉点按；白天互动活力感强，夜间需自动切换深色睡前罩层。</div>
+              <div><strong class="text-slate-800">适用年龄：</strong>2–5 岁低龄幼童偏好度最高。</div>
+            </div>
+            <div class="pt-2 mt-auto">
+              <button data-apply-theme="plush" class="w-full py-2.5 rounded-xl bg-[#FF7B6B] hover:bg-[#EE6A5B] text-white text-xs font-bold transition-all">
+                应用「毛绒云朵风」到交互原型 →
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Direction C -->
+        <article class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="relative bg-[#EFE8DA] p-5 text-[#36322B]">
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#56735C] text-white mb-3">
+              🪵 极简蒙氏 · 高端亲子审美
+            </span>
+            <div class="flex items-center gap-4">
+              <img src="DATA[data:image/jpeg;base64,/9j/4AA...len=76211]" alt="自然木作绘本风小狐狸" class="w-24 h-24 rounded-2xl object-cover shadow-md border border-[#DFD5C3] shrink-0" />
+              <div>
+                <h3 class="text-lg font-bold">方向 C：自然木作绘本风</h3>
+                <p class="text-xs text-[#56735C] mt-0.5">Nordic Wood &amp; Paper</p>
+                <p class="text-xs text-[#6B6356] mt-2 leading-relaxed">北欧原木与手工棉纸质感，低饱和莫兰迪自然色，拒绝电子屏多巴胺过载。</p>
+              </div>
+            </div>
+          </div>
+          <div class="p-5 flex-1 flex flex-col space-y-4">
+            <div>
+              <div class="text-xs font-bold text-slate-900 mb-2">核心色彩系统 (Color Tokens)</div>
+              <div class="grid grid-cols-4 gap-2 text-center text-[10px]">
+                <div><div class="h-8 rounded-lg bg-[#F6F1E7] border border-stone-300 mb-1"></div><span class="text-slate-600">燕麦纸</span></div>
+                <div><div class="h-8 rounded-lg bg-[#56735C] mb-1"></div><span class="text-slate-600">鼠尾草绿</span></div>
+                <div><div class="h-8 rounded-lg bg-[#C86D4B] mb-1"></div><span class="text-slate-600">陶土橘</span></div>
+                <div><div class="h-8 rounded-lg bg-[#36322B] mb-1"></div><span class="text-slate-600">胡桃木</span></div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-600 space-y-1.5">
+              <div><strong class="text-slate-800">字体与圆角：</strong>克制圆润无衬线 + 22pt 纸张圆角 + 细腻描边</div>
+              <div><strong class="text-slate-800">情感与场景优势：</strong>极受一二线注重育儿品质的年轻父母青睐，画面沉静有格调，对 5–8 岁大童无「太幼稚」的排斥感，付费转化与品牌溢价高。</div>
+              <div><strong class="text-slate-800">适用年龄：</strong>4–8 岁儿童及高审美亲子家庭。</div>
+            </div>
+            <div class="pt-2 mt-auto">
+              <button data-apply-theme="nordic" class="w-full py-2.5 rounded-xl bg-[#56735C] hover:bg-[#46604B] text-white text-xs font-bold transition-all">
+                应用「自然木作绘本风」到交互原型 →
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Design Decision Summary Table -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm overflow-x-auto">
+        <h3 class="text-sm font-bold text-slate-900 mb-3">三套方案综合评估矩阵</h3>
+        <table class="w-full text-xs text-left border-collapse min-w-[600px]">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2.5 pr-4 font-semibold">评估维度</th>
+              <th class="py-2.5 px-3 font-semibold text-indigo-700">方向 A：月光绘本风（主推）</th>
+              <th class="py-2.5 px-3 font-semibold">方向 B：毛绒云朵风</th>
+              <th class="py-2.5 px-3 font-semibold">方向 C：自然木作绘本风</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold text-slate-900">睡前护眼与助眠感</td>
+              <td class="py-2.5 px-3 font-medium text-indigo-700">★★★★★ 天生低蓝光，零过渡直入睡眠</td>
+              <td class="py-2.5 px-3">★★★☆☆ 白天明亮，夜间需切换暗色模式</td>
+              <td class="py-2.5 px-3">★★★★☆ 柔和低饱和，夜间略需调暗</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold text-slate-900">2–5 岁幼童操作直觉</td>
+              <td class="py-2.5 px-3">★★★★☆ 暖金高亮按钮引导清晰</td>
+              <td class="py-2.5 px-3 font-medium text-orange-600">★★★★★ 立体玩偶感最强，触控零门槛</td>
+              <td class="py-2.5 px-3">★★★☆☆ 偏克制，低龄吸引力略弱</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold text-slate-900">父母付费与品牌高级感</td>
+              <td class="py-2.5 px-3 font-medium text-indigo-700">★★★★★ 绘本艺术感与情感共鸣极强</td>
+              <td class="py-2.5 px-3">★★★★☆ 亲和力强，偏传统早教风格</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-700">★★★★★ 极简高级，Apple Design 气质</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold text-slate-900">最终落地策略建议</td>
+              <td class="py-2.5 px-3" colspan="3">
+                <strong>采用「月光绘本风」作为默认主视觉与睡前核心皮肤</strong>，同时在家长端提供「主题皮肤」切换能力（白天可选毛绒云朵/自然木作，到达设定睡前时间后自动渐变为月光绘本护眼模式）。
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VIEW 3: COMPLETE PRODUCT DESIGN PROPOSAL (PRD & UX)   -->
+    <!-- ===================================================== -->
+    <section id="studio-proposal" class="studio-view hidden space-y-6">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-2">产品设计方案 v1.0 · iOS Native</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">晚安星语 StarWhisper — AI 家庭语音陪伴 App 产品与体验架构</h2>
+            <p class="text-sm text-slate-600 mt-1.5 max-w-3xl">
+              以「熟悉的声音是最好的安全感」为情感内核，围绕 2–8 岁儿童的听觉陪伴与睡前仪式，构建「儿童极简沉浸端 + 家长完整掌控端」的双端一体 iOS 原生产品。
+            </p>
+          </div>
+          <button data-jump-tab="prototype" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-all shrink-0">
+            返回体验可交互原型 →
+          </button>
+        </div>
+
+        <!-- 1. Dual Mode IA -->
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-3">1. 双端隔离架构与信息架构（IA）</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-indigo-50/50 border border-indigo-100">
+              <div class="text-sm font-bold text-indigo-950 mb-2">🧸 儿童端（默认启动 · 零键盘输入）</div>
+              <ul class="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                <li><strong>• 陪伴首页：</strong>陪伴角色问候 + 当前父母声音徽章 + 「睡前陪伴」超大主入口 + 4 大视觉功能卡片。</li>
+                <li><strong>• 睡前陪伴（核心）：</strong>听故事 → 晚安对话 → 哄睡儿歌/白噪音混音，支持定时渐弱与自动熄屏。</li>
+                <li><strong>• 变个故事（AI 故事）：</strong>纯图标 3 步选择（主角 + 心情 + 讲述声音），零打字秒出故事。</li>
+                <li><strong>• 聊聊吧（AI 语音互动）：</strong>超大呼吸语音球，按住/点击自然对话，支持情绪安抚与十万个为什么。</li>
+                <li><strong>• 家庭故事 &amp; 成长宝盒：</strong>绘本式照片故事书架、星星收集罐与收藏故事快捷回听。</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+              <div class="text-sm font-bold text-slate-900 mb-2">👤 家长端（算术/Face ID 家长锁进入）</div>
+              <ul class="text-xs text-slate-700 space-y-1.5 leading-relaxed">
+                <li><strong>• 声音工坊（声纹克隆）：</strong>显式声纹授权同意书 + 3 句引导朗读 + 多家庭成员声库（爸/妈/祖辈）与一键销毁权。</li>
+                <li><strong>• 家庭故事工坊：</strong>上传家庭照片 + 录制父母原声开场 + AI 编织成带温度的专属绘本故事。</li>
+                <li><strong>• 成长记忆档案：</strong>孩子最爱故事排行、情绪与兴趣关键词周报、成长节点时间轴。</li>
+                <li><strong>• 家长控制中心：</strong>每日时长配额、睡前自动切换时间、2-4/4-6/6-8 岁适龄分级过滤、完整互动记录审计。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Bedtime Ritual Highlight -->
+        <div>
+          <h3 class="text-base font-bold text-slate-900 mb-3">2. 重点体验设计：睡前陪伴「三阶段入睡仪式」</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/70">
+              <div class="text-xs font-bold text-amber-800 mb-1">阶段一 · 声音降噪（0–10 min）</div>
+              <p class="text-xs text-slate-700 leading-relaxed">用爸爸/妈妈克隆声音讲述节奏舒缓的定制睡前故事，画面自动降亮并进入暖色低蓝光护眼模式。</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200/70">
+              <div class="text-xs font-bold text-indigo-800 mb-1">阶段二 · 晚安情感锚定（10–13 min）</div>
+              <p class="text-xs text-slate-700 leading-relaxed">2–3 轮轻声「晚安对话」，引导孩子分享今天开心的事，用熟悉声音给予拥抱感与安全确认。</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+              <div class="text-xs font-bold text-slate-800 mb-1">阶段三 · 音频渐弱熄屏（13–25 min）</div>
+              <p class="text-xs text-slate-700 leading-relaxed">平滑过渡至八音盒哄睡儿歌与微雨/海风白噪音，倒计时最后 3 分钟线性淡出，配合 iOS 灵动岛与锁屏控制。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. iOS Native Guidelines & Child Safety -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl border border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 mb-2">3. 面向 2–8 岁儿童的 iOS 原生交互规范</h4>
+            <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+              <li>• <strong>触控热区：</strong>儿童端核心按钮最小 56×56pt（高于标准 44pt），卡片间距 ≥ 14pt，防止小手误触。</li>
+              <li>• <strong>零输入原则：</strong>儿童端无任何系统键盘唤起，全部通过「语音球 + 具象插画图标」完成交互。</li>
+              <li>• <strong>iOS 原生能力融合：</strong>Haptic Engine 轻柔触感反馈、Live Activities 锁屏睡前播控、AVAudioSession 后台混音、Face ID 家长锁。</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-2xl border border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 mb-2">4. 伦理合规与声纹安全体系</h4>
+            <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+              <li>• <strong>声音克隆授权闭环：</strong>录制前强制朗读随机授权口令，防止未经同意克隆他人声音；声纹加密存储且支持一键永久删除。</li>
+              <li>• <strong>AI 透明边界：</strong>不欺骗孩子「手机里是真的妈妈」，而是温情定位为「妈妈留在星星里的声音礼物」。</li>
+              <li>• <strong>适龄内容护栏：</strong>多层语义审核过滤恐惧、暴力及不适宜话题，家长可随时在互动记录中回溯。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="studio-toast" class="studio-toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. ASSETS & THEME CONFIGURATION
+    // =========================================================================
+    const ASSETS = {
+      moonlit: "DATA[data:image/jpeg;base64,/9j/4AA...len=122763]",
+      plush: "DATA[data:image/jpeg;base64,/9j/4AA...len=37495]",
+      nordic: "DATA[data:image/jpeg;base64,/9j/4AA...len=76211]",
+      zoo: "DATA[data:image/jpeg;base64,/9j/4AA...len=117039]"
+    };
+
+    const THEMES = {
+      moonlit: {
+        id: "moonlit",
+        name: "月光绘本风",
+        mascotName: "小星熊",
+        mascotGreeting: "小橙子晚上好，月亮灯亮起来啦，听妈妈讲个故事好吗？",
+        avatar: ASSETS.moonlit,
+        statusBarChild: "text-amber-50",
+        summary: "<strong>方向 A · 月光绘本风（主推方案）：</strong>以深夜柔靛蓝与暖琥珀月光为基调，天然降低夜间蓝光刺激，结合手绘水彩质感角色「小星熊」，让睡前陪伴从视觉上就进入安静、安全、被拥抱的入睡仪式。"
+      },
+      plush: {
+        id: "plush",
+        name: "毛绒云朵风",
+        mascotName: "云朵小软兔",
+        mascotGreeting: "嗨小橙子！今天想和软绵绵的小兔一起听什么魔法故事呀？",
+        avatar: ASSETS.plush,
+        statusBarChild: "text-[#4A3531]",
+        summary: "<strong>方向 B · 毛绒云朵风（低龄触感方案）：</strong>采用 3D 毛毡粘土质感与蜜桃奶油色，圆润大按钮具备极强的玩具点击直觉，深受 2–5 岁幼童喜爱；进入睡前模式后仍自动切换护眼暖夜色。"
+      },
+      nordic: {
+        id: "nordic",
+        name: "自然木作绘本风",
+        mascotName: "木作小狐狸",
+        mascotGreeting: "晚安小橙子，森林里静悄悄的，我们一起听听家的声音吧。",
+        avatar: ASSETS.nordic,
+        statusBarChild: "text-[#36322B]",
+        summary: "<strong>方向 C · 自然木作绘本风（极简蒙氏方案）：</strong>以燕麦棉纸、鼠尾草绿与陶土色构筑安静克制的视觉空间，减少电子屏过度刺激，兼顾 4–8 岁大童审美与高品位亲子家庭的信任感。"
+      }
+    };
+
+    // =========================================================================
+    // 2. APP IN-MEMORY STATE (SYNCED BETWEEN CHILD & PARENT MODES)
+    // =========================================================================
+    const state = {
+      studioTab: "prototype",
+      theme: "moonlit",
+      deviceMode: "child", // 'child' | 'parent' | 'lockscreen'
+      childScreen: "home", // 'home' | 'bedtime' | 'story' | 'chat' | 'family' | 'memories'
+      parentTab: "voices", // 'voices' | 'family' | 'memories' | 'controls'
+      childName: "小橙子",
+      childAge: 4,
+      starsCount: 18,
+
+      // Voices (Parent Voice Cloning)
+      voices: [
+        { id: "v_mom", name: "妈妈的声音", role: "妈妈", style: "温柔哄睡", emoji: "👩", created: "已授权 · 声纹加密", sampleText: "宝贝别怕，妈妈的声音一直陪着你慢慢进入梦乡。" },
+        { id: "v_dad", name: "爸爸的声音", role: "爸爸", style: "幽默冒险", emoji: "👨", created: "已授权 · 声纹加密", sampleText: "小橙子出发咯！今天爸爸带你坐着小火箭去看月亮！" },
+        { id: "v_grandma", name: "奶奶的声音", role: "奶奶", style: "暖心童谣", emoji: "👵", created: "已授权 · 声纹加密", sampleText: "摇啊摇，摇到外婆桥，乖宝宝闭上眼睛睡大觉。" }
+      ],
+      activeVoiceId: "v_mom",
+      cloningStep: 0, // 0: list, 1: form/record, 2: synthesizing
+      cloneForm: { role: "妈妈", style: "温柔哄睡", agreed: true, recordedSentences: 0 },
+
+      // Bedtime Companion State
+      bedtime: {
+        stage: 1, // 1: story, 2: goodnight chat, 3: lullaby sleep
+        timer: 30,
+        fadeOut: true,
+        isPlaying: false,
+        lullabyOn: true,
+        lullabyVol: 0.65,
+        rainOn: true,
+        rainVol: 0.4,
+        windOn: false,
+        windVol: 0.3,
+        goodnightLog: [
+          { from: "ai", text: "小橙子，今晚的被子暖不暖呀？今天最让你开心的小事是什么呢？" }
+        ]
+      },
+
+      // AI Story Generator State
+      storyBuilder: {
+        hero: "小恐龙",
+        mood: "困困的",
+        generated: null
+      },
+
+      // AI Voice Chat State
+      chat: {
+        listening: false,
+        messages: [
+          { from: "ai", text: "嗨小橙子！我是你的好朋友，今天想聊点什么呀？按住下面的大圆球跟我说话吧～", time: "20:12" }
+        ]
+      },
+
+      // Family Stories State
+      familyStories: [
+        {
+          id: "fs_1",
+          title: "周末去动物园看长颈鹿",
+          date: "2026-12-06",
+          voiceId: "v_mom",
+          image: ASSETS.zoo,
+          hasVoiceNote: true,
+          summary: "爸爸妈妈带小橙子认识了爱吃嫩树叶的长颈鹿「小高」。",
+          content: "星期天下午，阳光像蜂蜜一样洒在动物园的小路上。小橙子穿着最喜欢的黄色背带裤，拉着爸爸妈妈的手，远远就看见了一位脖子长长的新朋友——长颈鹿小高！小橙子高高举起双手打招呼，小高居然弯下长脖子，温柔地眨了眨大眼睛。妈妈在耳边悄悄说：『长颈鹿晚上也是站着打盹的，但它会一直记得今天向它挥手的小橙子哦。』"
+        },
+        {
+          id: "fs_2",
+          title: "小橙子的四岁生日蜡烛",
+          date: "2026-11-18",
+          voiceId: "v_dad",
+          image: ASSETS.moonlit,
+          hasVoiceNote: true,
+          summary: "吹灭四根小蜡烛的那一刻，许下了想要飞去星星上的愿望。",
+          content: "客厅的灯轻轻关上了，蛋糕上亮起四朵暖暖的小火苗。爸爸抱着小橙子一起数『一、二、三』，小橙子鼓起圆圆的腮帮子，呼——一下子把四根蜡烛全都吹灭啦！爸爸笑着问你许了什么愿，你神秘地说：『我想让月亮小熊每天晚上都来陪我讲故事！』"
+        }
+      ],
+      activeFamilyStoryId: null,
+      newFamilyForm: { title: "", note: "", photo: "zoo", voiceNote: true },
+
+      // Growth Memories State
+      favorites: [
+        { id: "fav_1", title: "月亮邮差的小恐龙", voice: "妈妈的声音", date: "昨晚" },
+        { id: "fav_2", title: "周末去动物园看长颈鹿", voice: "妈妈的声音", date: "3天前" }
+      ],
+      milestones: [
+        { id: "m1", icon: "🌙", title: "连续 5 天听着妈妈的声音独立入睡", date: "12月10日", tag: "睡前习惯" },
+        { id: "m2", icon: "🦕", title: "第一次自己选主角编出《小恐龙找星星》", date: "12月08日", tag: "想象力" },
+        { id: "m3", icon: "🦒", title: "家庭照片故事《动物园看长颈鹿》听完 4 遍", date: "12月06日", tag: "亲子记忆" }
+      ],
+
+      // Parental Controls State
+      controls: {
+        dailyLimitMin: 45,
+        usedTodayMin: 28,
+        bedtimeStart: "20:30",
+        sleepLockTime: "21:30",
+        ageGroup: "4-6岁 探索",
+        eyeProtection: true,
+        filterScary: true,
+        gentleGuide: true,
+        reviewNewStories: false
+      },
+      interactionLogs: [
+        { time: "20:32", type: "睡前故事", detail: "用「妈妈的声音」收听《月亮邮差的小恐龙》", mood: "情绪平稳" },
+        { time: "20:15", type: "语音对话", detail: "提问：「为什么月亮会跟着我走？」", mood: "好奇探索" },
+        { time: "19:48", type: "家庭故事", detail: "回听《周末去动物园看长颈鹿》", mood: "开心愉悦" }
+      ]
+    };
+
+    // =========================================================================
+    // 3. WEB AUDIO API — REAL SOOTHING LULLABY & WHITE NOISE ENGINE
+    // =========================================================================
+    const SleepAudio = {
+      ctx: null,
+      lullabyTimer: null,
+      rainNode: null,
+      rainGain: null,
+      windNode: null,
+      windGain: null,
+      lullabyGain: null,
+      noteIdx: 0,
+      // Gentle C-major pentatonic music-box lullaby melody
+      melody: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.00, 440.00, 523.25, 587.33, 523.25],
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        return true;
+      },
+
+      createNoiseBuffer(type) {
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          output[i] = (b0 + b1 + b2 + white * 0.02) * (type === "rain" ? 0.25 : 0.18);
+        }
+        return buffer;
+      },
+
+      playMusicBoxNote() {
+        if (!this.ctx || !state.bedtime.isPlaying || !state.bedtime.lullabyOn) return;
+        const freq = this.melody[this.noteIdx % this.melody.length];
+        this.noteIdx++;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        const vol = 0.12 * state.bedtime.lullabyVol;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(Math.max(vol, 0.001), now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.5);
+      },
+
+      start() {
+        if (!this.ensureCtx()) {
+          showToast("当前浏览器不支持音频合成");
+          return;
+        }
+        this.stop();
+        state.bedtime.isPlaying = true;
+
+        // Rain filtered pink noise
+        const rainSrc = this.ctx.createBufferSource();
+        rainSrc.buffer = this.createNoiseBuffer("rain");
+        rainSrc.loop = true;
+        const rainFilter = this.ctx.createBiquadFilter();
+        rainFilter.type = "lowpass";
+        rainFilter.frequency.value = 950;
+        this.rainGain = this.ctx.createGain();
+        this.rainGain.gain.value = state.bedtime.rainOn ? state.bedtime.rainVol * 0.35 : 0;
+        rainSrc.connect(rainFilter);
+        rainFilter.connect(this.rainGain);
+        this.rainGain.connect(this.ctx.destination);
+        rainSrc.start();
+        this.rainNode = rainSrc;
+
+        // Ocean wind low-frequency noise
+        const windSrc = this.ctx.createBufferSource();
+        windSrc.buffer = this.createNoiseBuffer("wind");
+        windSrc.loop = true;
+        const windFilter = this.ctx.createBiquadFilter();
+        windFilter.type = "lowpass";
+        windFilter.frequency.value = 380;
+        this.windGain = this.ctx.createGain();
+        this.windGain.gain.value = state.bedtime.windOn ? state.bedtime.windVol * 0.4 : 0;
+        windSrc.connect(windFilter);
+        windFilter.connect(this.windGain);
+        this.windGain.connect(this.ctx.destination);
+        windSrc.start();
+        this.windNode = windSrc;
+
+        // Music box lullaby interval
+        this.playMusicBoxNote();
+        this.lullabyTimer = setInterval(() => this.playMusicBoxNote(), 1150);
+
+        updateAudioIndicators();
+      },
+
+      updateLevels() {
+        if (!this.ctx || !state.bedtime.isPlaying) return;
+        if (this.rainGain) {
+          this.rainGain.gain.setTargetAtTime(state.bedtime.rainOn ? state.bedtime.rainVol * 0.35 : 0, this.ctx.currentTime, 0.1);
+        }
+        if (this.windGain) {
+          this.windGain.gain.setTargetAtTime(state.bedtime.windOn ? state.bedtime.windVol * 0.4 : 0, this.ctx.currentTime, 0.1);
+        }
+      },
+
+      stop() {
+        state.bedtime.isPlaying = false;
+        if (this.lullabyTimer) { clearInterval(this.lullabyTimer); this.lullabyTimer = null; }
+        try { if (this.rainNode) this.rainNode.stop(); } catch (e) {}
+        try { if (this.windNode) this.windNode.stop(); } catch (e) {}
+        this.rainNode = null;
+        this.windNode = null;
+        updateAudioIndicators();
+      },
+
+      toggle() {
+        if (state.bedtime.isPlaying) this.stop();
+        else this.start();
+      },
+
+      playChime() {
+        if (!this.ensureCtx()) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now + idx * 0.1);
+          g.gain.setValueAtTime(0.08, now + idx * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.5);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now + idx * 0.1);
+          osc.stop(now + idx * 0.1 + 0.55);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4. HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("studio-toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function getActiveVoice() {
+      return state.voices.find(v => v.id === state.activeVoiceId) || state.voices[0];
+    }
+
+    function updateAudioIndicators() {
+      const dot = document.getElementById("global-audio-dot");
+      const label = document.getElementById("global-audio-label");
+      const di = document.getElementById("dynamic-island");
+      const diIcon = document.getElementById("di-icon");
+      const diText = document.getElementById("di-text");
+      const diWaves = document.getElementById("di-waves");
+      const v = getActiveVoice();
+
+      if (state.bedtime.isPlaying) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
+        label.textContent = "正在播放哄睡音频（点击暂停）";
+        di.classList.add("expanded");
+        diIcon.classList.remove("hidden");
+        diText.classList.remove("hidden");
+        diText.textContent = `${v.name} · 哄睡中`;
+        diWaves.innerHTML = `
+          <div class="wave-bar bg-amber-300" style="animation-delay:0s"></div>
+          <div class="wave-bar bg-amber-400" style="animation-delay:0.2s"></div>
+          <div class="wave-bar bg-amber-200" style="animation-delay:0.4s"></div>
+        `;
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-300";
+        label.textContent = "哄睡音频未播放";
+        di.classList.remove("expanded");
+        diIcon.classList.add("hidden");
+        diText.classList.add("hidden");
+        diWaves.innerHTML = `<div class="w-2.5 h-2.5 rounded-full bg-[#1C1C2E] border border-[#2C2C3E]"></div>`;
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERING — PHONE SCREENS
+    // =========================================================================
+    function renderPhone() {
+      const chassis = document.getElementById("iphone-chassis");
+      const screen = document.getElementById("iphone-screen");
+      const statusBar = document.getElementById("ios-status-bar");
+      const homeBar = document.getElementById("ios-home-bar");
+      const vp = document.getElementById("phone-viewport");
+      const themeObj = THEMES[state.theme];
+
+      chassis.className = `iphone-frame theme-${state.theme}`;
+
+      // Update device mode pills
+      document.querySelectorAll(".device-mode-btn").forEach(btn => {
+        const active = btn.dataset.deviceMode === state.deviceMode;
+        btn.className = active
+          ? "device-mode-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition-all"
+          : "device-mode-btn px-3.5 py-1.5 rounded-full text-xs font-medium text-slate-600 hover:text-slate-900 transition-all";
+      });
+
+      if (state.deviceMode === "lockscreen") {
+        screen.className = "iphone-screen bedtime-sanctuary";
+        statusBar.className = "h-12 px-7 pt-2.5 flex items-center justify-between text-[12px] font-semibold z-30 select-none shrink-0 text-amber-50";
+        homeBar.className = "h-5 flex items-center justify-center shrink-0 z-30 pointer-events-none text-white";
+        vp.innerHTML = renderLockscreenView();
+      } else if (state.deviceMode === "child") {
+        const isBedtime = state.childScreen === "bedtime";
+        screen.className = isBedtime ? "iphone-screen bedtime-sanctuary" : "iphone-screen child-canvas";
+        statusBar.className = `h-12 px-7 pt-2.5 flex items-center justify-between text-[12px] font-semibold z-30 select-none shrink-0 ${isBedtime ? "text-amber-50" : themeObj.statusBarChild}`;
+        homeBar.className = `h-5 flex items-center justify-center shrink-0 z-30 pointer-events-none ${isBedtime ? "text-amber-100" : themeObj.statusBarChild}`;
+        vp.innerHTML = renderChildView();
+      } else {
+        screen.className = "iphone-screen bg-[#F2F2F7] text-slate-900";
+        statusBar.className = "h-12 px-7 pt-2.5 flex items-center justify-between text-[12px] font-semibold z-30 select-none shrink-0 text-slate-900 bg-[#F2F2F7]";
+        homeBar.className = "h-5 flex items-center justify-center shrink-0 z-30 pointer-events-none text-slate-900 bg-white";
+        vp.innerHTML = renderParentView();
+      }
+
+      updateAudioIndicators();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- CHILD MODE VIEWS ---
+    function renderChildView() {
+      switch (state.childScreen) {
+        case "bedtime": return renderChildBedtime();
+        case "story": return renderChildStory();
+        case "chat": return renderChildChat();
+        case "family": return renderChildFamily();
+        case "memories": return renderChildMemories();
+        default: return renderChildHome();
+      }
+    }
+
+    function renderChildHome() {
+      const t = THEMES[state.theme];
+      const v = getActiveVoice();
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col">
+          <!-- Top Bar -->
+          <div class="flex items-center justify-between mb-4">
+            <button data-action="cycle-voice" class="child-card !rounded-full px-3 py-1.5 flex items-center gap-1.5 text-xs font-semibold active:scale-95 transition-transform">
+              <span>${v.emoji}</span>
+              <span>${v.name}</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
+            </button>
+            <button data-action="open-parent-gate" class="child-card !rounded-full px-3 py-1.5 flex items-center gap-1 text-xs font-medium active:scale-95 transition-transform">
+              <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+              <span>家长</span>
+            </button>
+          </div>
+
+          <!-- Mascot Greeting Card -->
+          <div class="child-card p-4 mb-4 relative overflow-hidden">
+            <div class="flex items-center gap-3.5">
+              <img src="${t.avatar}" alt="${t.mascotName}" class="w-20 h-20 rounded-2xl object-cover shadow-md animate-float shrink-0 border border-white/30" />
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold opacity-75 mb-0.5">${t.mascotName} · 陪伴中</div>
+                <p class="text-[13px] font-semibold leading-snug">${t.mascotGreeting}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- HERO CTA: Bedtime Companion -->
+          <button data-child-nav="bedtime" class="child-card-primary w-full p-4 mb-4 flex items-center justify-between text-left active:scale-[0.98] transition-transform">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-white/25 flex items-center justify-center text-2xl shrink-0">🌙</div>
+              <div>
+                <div class="text-base font-bold leading-tight">睡前陪伴</div>
+                <div class="text-[11px] opacity-85 mt-0.5">${v.name}讲故事 · 哄睡儿歌 · 白噪音</div>
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-white/25 flex items-center justify-center shrink-0">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            </div>
+          </button>
+
+          <!-- 2x2 Visual Feature Grid (Large Tap Targets, Minimal Text) -->
+          <div class="grid grid-cols-2 gap-3 flex-1">
+            <button data-child-nav="story" class="child-card p-4 flex flex-col items-center justify-center text-center gap-2 active:scale-95 transition-transform min-h-[118px]">
+              <div class="w-12 h-12 rounded-2xl bg-amber-400/20 flex items-center justify-center text-2xl">✨</div>
+              <div class="text-sm font-bold">变个故事</div>
+              <div class="text-[10px] child-muted">点点图标听故事</div>
+            </button>
+
+            <button data-child-nav="chat" class="child-card p-4 flex flex-col items-center justify-center text-center gap-2 active:scale-95 transition-transform min-h-[118px]">
+              <div class="w-12 h-12 rounded-2xl bg-sky-400/20 flex items-center justify-center text-2xl">🎙️</div>
+              <div class="text-sm font-bold">聊聊吧</div>
+              <div class="text-[10px] child-muted">和${t.mascotName}说话</div>
+            </button>
+
+            <button data-child-nav="family" class="child-card p-4 flex flex-col items-center justify-center text-center gap-2 active:scale-95 transition-transform min-h-[118px]">
+              <div class="w-12 h-12 rounded-2xl bg-rose-400/20 flex items-center justify-center text-2xl">📸</div>
+              <div class="text-sm font-bold">家庭故事</div>
+              <div class="text-[10px] child-muted">${state.familyStories.length} 本专属绘本</div>
+            </button>
+
+            <button data-child-nav="memories" class="child-card p-4 flex flex-col items-center justify-center text-center gap-2 active:scale-95 transition-transform min-h-[118px]">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-400/20 flex items-center justify-center text-2xl">⭐</div>
+              <div class="text-sm font-bold">成长宝盒</div>
+              <div class="text-[10px] child-muted">已收集 ${state.starsCount} 颗星星</div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChildBedtime() {
+      const v = getActiveVoice();
+      const b = state.bedtime;
+      const stages = [
+        { id: 1, label: "1. 听故事" },
+        { id: 2, label: "2. 晚安对话" },
+        { id: 3, label: "3. 哄睡入眠" }
+      ];
+
+      let stageContent = "";
+      if (b.stage === 1) {
+        stageContent = `
+          <div class="text-center my-2">
+            <div class="relative w-32 h-32 mx-auto mb-3 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full bg-amber-300/20 blur-xl animate-breathe"></div>
+              <img src="${ASSETS.moonlit}" alt="睡前故事" class="w-28 h-28 rounded-full object-cover border-2 border-amber-300/50 shadow-xl relative z-10" />
+            </div>
+            <div class="text-base font-bold text-amber-100">《月亮邮差的小恐龙》</div>
+            <div class="text-[11px] text-amber-200/75 mt-1">${v.emoji} ${v.name} 正在轻声为你朗读…</div>
+            <div class="mt-3 p-3 rounded-2xl bg-white/10 border border-amber-200/15 text-xs text-amber-50/90 leading-relaxed text-left">
+              「夜晚降临啦，小恐龙盖好星星被子。${v.role}的声音像暖暖的月光一样轻轻说：小橙子，闭上眼睛，我们一起坐上云朵小船去梦乡吧……」
+            </div>
+          </div>
+        `;
+      } else if (b.stage === 2) {
+        stageContent = `
+          <div class="my-2 space-y-2.5">
+            <div class="text-center text-xs text-amber-200/80 mb-1">${v.emoji} ${v.name} · 轻声晚安对话</div>
+            <div class="space-y-2 max-h-[168px] overflow-y-auto no-scrollbar pr-1">
+              ${b.goodnightLog.map(m => `
+                <div class="flex ${m.from === "kid" ? "justify-end" : "justify-start"}">
+                  <div class="max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed ${m.from === "kid" ? "bg-amber-400 text-indigo-950 font-semibold" : "bg-white/12 text-amber-50 border border-amber-200/15"}">
+                    ${m.text}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-1">
+              <button data-goodnight-reply="hug" class="py-2 px-2 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] text-amber-100 font-medium active:scale-95 transition-transform">🤗 想要抱抱</button>
+              <button data-goodnight-reply="happy" class="py-2 px-2 rounded-xl bg-white/12 hover:bg-white/20 text-[11px] text-amber-100 font-medium active:scale-95 transition-transform">🌟 今天开心</button>
+              <button data-goodnight-reply="night" class="py-2 px-2 rounded-xl bg-amber-400/90 text-indigo-950 text-[11px] font-bold active:scale-95 transition-transform">🌙 晚安啦</button>
+            </div>
+          </div>
+        `;
+      } else {
+        stageContent = `
+          <div class="text-center py-4">
+            <div class="relative w-36 h-36 mx-auto mb-3 flex items-center justify-center">
+              <div class="absolute inset-0 rounded-full bg-amber-300/25 blur-2xl animate-breathe"></div>
+              <div class="w-24 h-24 rounded-full bg-gradient-to-br from-amber-200 to-amber-500 flex items-center justify-center text-4xl shadow-2xl relative z-10 animate-float">🌙</div>
+            </div>
+            <div class="text-sm font-bold text-amber-100">安心入睡 · 声音渐弱中</div>
+            <div class="text-[11px] text-amber-200/70 mt-1">${b.timer} 分钟后将自动轻柔淡出并熄屏</div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col justify-between">
+          <div>
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-3">
+              <button data-child-nav="home" class="w-9 h-9 rounded-full bg-white/12 flex items-center justify-center text-amber-100 active:scale-95">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              </button>
+              <div class="text-xs font-bold text-amber-100 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-amber-300 star-twinkle"></span>
+                睡前护眼陪伴模式
+              </div>
+              <button data-device-mode="lockscreen" class="px-2.5 py-1 rounded-full bg-white/12 text-[10px] text-amber-200 font-medium">
+                锁屏预览
+              </button>
+            </div>
+
+            <!-- 3-Stage Ritual Stepper -->
+            <div class="grid grid-cols-3 gap-1.5 bg-white/10 p-1 rounded-2xl mb-3">
+              ${stages.map(s => `
+                <button data-bedtime-stage="${s.id}" class="py-1.5 rounded-xl text-[11px] font-semibold transition-all ${b.stage === s.id ? "bg-amber-400 text-indigo-950 shadow-sm" : "text-amber-100/75 hover:text-white"}">
+                  ${s.label}
+                </button>
+              `).join("")}
+            </div>
+
+            <!-- Stage Body -->
+            ${stageContent}
+          </div>
+
+          <!-- Voice & Sleep Soundscape Mixer -->
+          <div class="space-y-2.5 mt-2">
+            <!-- Voice Switcher -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${state.voices.map(item => `
+                <button data-select-voice="${item.id}" class="px-2.5 py-1 rounded-full text-[11px] font-medium shrink-0 transition-all ${item.id === state.activeVoiceId ? "bg-amber-400 text-indigo-950 font-bold" : "bg-white/10 text-amber-100/80"}">
+                  ${item.emoji} ${item.name}
+                </button>
+              `).join("")}
+            </div>
+
+            <!-- Real Audio Controls Card -->
+            <div class="p-3.5 rounded-3xl bg-white/10 border border-amber-200/15 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button data-action="toggle-sleep-audio" class="w-10 h-10 rounded-full bg-amber-400 text-indigo-950 flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                    <i data-lucide="${b.isPlaying ? "pause" : "play"}" class="w-5 h-5 fill-current"></i>
+                  </button>
+                  <div>
+                    <div class="text-xs font-bold text-amber-50">${b.isPlaying ? "正在播放哄睡声景" : "点击播放真实哄睡音频"}</div>
+                    <div class="text-[10px] text-amber-200/70">定时 ${b.timer} 分钟 · ${b.fadeOut ? "渐弱熄屏" : "到点停止"}</div>
+                  </div>
+                </div>
+                <button data-action="cycle-timer" class="px-2.5 py-1 rounded-full bg-white/12 text-[11px] text-amber-200 font-semibold">
+                  ⏱ ${b.timer}分
+                </button>
+              </div>
+
+              <!-- Sound Layers -->
+              <div class="grid grid-cols-3 gap-1.5 pt-1">
+                <button data-toggle-sound="lullaby" class="py-1.5 px-2 rounded-xl text-[11px] font-medium transition-all ${b.lullabyOn ? "bg-amber-400/25 border border-amber-300/50 text-amber-100" : "bg-white/5 text-amber-100/50"}">
+                  🎵 八音盒
+                </button>
+                <button data-toggle-sound="rain" class="py-1.5 px-2 rounded-xl text-[11px] font-medium transition-all ${b.rainOn ? "bg-amber-400/25 border border-amber-300/50 text-amber-100" : "bg-white/5 text-amber-100/50"}">
+                  🌧️ 轻柔雨声
+                </button>
+                <button data-toggle-sound="wind" class="py-1.5 px-2 rounded-xl text-[11px] font-medium transition-all ${b.windOn ? "bg-amber-400/25 border border-amber-300/50 text-amber-100" : "bg-white/5 text-amber-100/50"}">
+                  🌊 海洋微风
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChildStory() {
+      const sb = state.storyBuilder;
+      const v = getActiveVoice();
+      const heroes = [
+        { name: "小恐龙", icon: "🦕" },
+        { name: "小兔子", icon: "🐰" },
+        { name: "宇航员", icon: "🚀" },
+        { name: "小猫咪", icon: "🐱" }
+      ];
+      const moods = [
+        { name: "开心", icon: "😊" },
+        { name: "想抱抱", icon: "🤗" },
+        { name: "好奇", icon: "🤔" },
+        { name: "困困的", icon: "😴" }
+      ];
+
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <button data-child-nav="home" class="child-card !rounded-full w-9 h-9 flex items-center justify-center active:scale-95">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="text-sm font-bold">✨ 变个专属故事</div>
+            <div class="w-9"></div>
+          </div>
+
+          ${sb.generated ? `
+            <div class="child-card p-4 flex-1 flex flex-col justify-between space-y-3">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-500">${v.emoji} ${v.name}讲述</span>
+                  <span class="text-[11px] child-muted">${state.controls.ageGroup}</span>
+                </div>
+                <h3 class="text-base font-bold mb-2">${sb.generated.title}</h3>
+                <p class="text-xs leading-relaxed opacity-90">${sb.generated.body}</p>
+              </div>
+              <div class="space-y-2 pt-2">
+                <button data-action="fav-generated-story" class="w-full py-2.5 rounded-2xl accent-btn text-xs font-bold active:scale-95 transition-transform">
+                  ⭐ 收藏到成长宝盒 (+1 星星)
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button data-child-nav="bedtime" class="py-2 rounded-2xl bg-black/10 text-xs font-semibold">🌙 设为睡前听</button>
+                  <button data-action="reset-story" class="py-2 rounded-2xl bg-black/10 text-xs font-semibold">🔄 再变一个</button>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="space-y-4 flex-1 flex flex-col">
+              <div>
+                <div class="text-xs font-bold mb-2 opacity-85">1. 选今天的小主角</div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${heroes.map(h => `
+                    <button data-pick-hero="${h.name}" class="child-card p-2.5 flex flex-col items-center gap-1 transition-all ${sb.hero === h.name ? "ring-2 ring-amber-400 scale-[1.03]" : "opacity-80"}">
+                      <span class="text-2xl">${h.icon}</span>
+                      <span class="text-[11px] font-semibold">${h.name}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-bold mb-2 opacity-85">2. ${state.childName}现在的心情</div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${moods.map(m => `
+                    <button data-pick-mood="${m.name}" class="child-card p-2.5 flex flex-col items-center gap-1 transition-all ${sb.mood === m.name ? "ring-2 ring-amber-400 scale-[1.03]" : "opacity-80"}">
+                      <span class="text-2xl">${m.icon}</span>
+                      <span class="text-[11px] font-semibold">${m.name}</span>
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-xs font-bold mb-2 opacity-85">3. 请谁来给你讲？</div>
+                <div class="flex flex-wrap gap-2">
+                  ${state.voices.map(item => `
+                    <button data-select-voice="${item.id}" class="child-card !rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${item.id === state.activeVoiceId ? "ring-2 ring-amber-400" : "opacity-75"}">
+                      ${item.emoji} ${item.name}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+
+              <div class="mt-auto pt-3">
+                <button data-action="generate-ai-story" class="child-card-primary w-full py-4 text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+                  <span>✨</span>
+                  <span>魔法变出专属故事</span>
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderChildChat() {
+      const t = THEMES[state.theme];
+      const prompts = [
+        "为什么月亮跟着我走？",
+        "我今天交了新朋友！",
+        "我晚上有点怕黑…",
+        "小恐龙怎么睡觉呀？"
+      ];
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <button data-child-nav="home" class="child-card !rounded-full w-9 h-9 flex items-center justify-center active:scale-95">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="text-sm font-bold">🎙️ 和${t.mascotName}聊聊</div>
+            <div class="w-9"></div>
+          </div>
+
+          <!-- Chat History -->
+          <div class="flex-1 overflow-y-auto no-scrollbar space-y-2.5 mb-3 pr-0.5">
+            ${state.chat.messages.map(m => `
+              <div class="flex items-end gap-2 ${m.from === "kid" ? "justify-end" : "justify-start"}">
+                ${m.from === "ai" ? `<img src="${t.avatar}" alt="AI" class="w-7 h-7 rounded-full object-cover shrink-0 border border-white/30" />` : ""}
+                <div class="max-w-[78%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${m.from === "kid" ? "accent-btn font-semibold" : "child-card"}">
+                  ${m.text}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Quick Voice Prompt Bubbles (Simulating Child Speech) -->
+          <div class="mb-3">
+            <div class="text-[10px] child-muted mb-1.5 text-center">点击模拟宝宝说一句话（无需打字）</div>
+            <div class="flex flex-wrap justify-center gap-1.5">
+              ${prompts.map(p => `
+                <button data-kid-say="${p}" class="child-card !rounded-full px-2.5 py-1 text-[11px] font-medium active:scale-95 transition-transform">
+                  “${p}”
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Giant Voice Orb -->
+          <div class="flex flex-col items-center pt-1">
+            <button data-action="toggle-voice-orb" class="relative w-20 h-20 rounded-full accent-btn flex items-center justify-center shadow-xl active:scale-90 transition-transform">
+              ${state.chat.listening ? `<span class="absolute inset-0 rounded-full border-4 border-amber-300 animate-ping opacity-60"></span>` : ""}
+              <i data-lucide="mic" class="w-8 h-8"></i>
+            </button>
+            <span class="text-[11px] child-muted mt-1.5 font-medium">${state.chat.listening ? "正在倾听小橙子说话…" : "点一下大圆球说话"}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChildFamily() {
+      const active = state.familyStories.find(s => s.id === state.activeFamilyStoryId);
+      if (active) {
+        const v = state.voices.find(x => x.id === active.voiceId) || state.voices[0];
+        return `
+          <div class="px-5 pb-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <button data-open-family="" class="child-card !rounded-full w-9 h-9 flex items-center justify-center active:scale-95">
+                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              </button>
+              <div class="text-sm font-bold">家庭专属绘本</div>
+              <div class="w-9"></div>
+            </div>
+            <div class="child-card overflow-hidden flex-1 flex flex-col">
+              <img src="${active.image}" alt="${active.title}" class="w-full h-44 object-cover" />
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between text-[11px] child-muted mb-1">
+                    <span>${v.emoji} ${v.name}讲述</span>
+                    <span>${active.date}</span>
+                  </div>
+                  <h3 class="text-base font-bold mb-2">${active.title}</h3>
+                  <p class="text-xs leading-relaxed opacity-90">${active.content}</p>
+                </div>
+                <button data-action="play-family-story" class="mt-3 w-full py-3 rounded-2xl accent-btn text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  <span>播放父母原声与故事朗读</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <button data-child-nav="home" class="child-card !rounded-full w-9 h-9 flex items-center justify-center active:scale-95">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="text-sm font-bold">📸 我们的家庭故事</div>
+            <div class="w-9"></div>
+          </div>
+
+          <div class="space-y-3">
+            ${state.familyStories.map(s => {
+              const v = state.voices.find(x => x.id === s.voiceId) || state.voices[0];
+              return `
+                <button data-open-family="${s.id}" class="child-card w-full overflow-hidden text-left active:scale-[0.98] transition-transform block">
+                  <img src="${s.image}" alt="${s.title}" class="w-full h-32 object-cover" />
+                  <div class="p-3.5">
+                    <div class="flex items-center justify-between mb-1">
+                      <span class="text-sm font-bold">${s.title}</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-500 font-semibold">${v.emoji} ${v.role}原声</span>
+                    </div>
+                    <p class="text-[11px] child-muted line-clamp-2">${s.summary}</p>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChildMemories() {
+      return `
+        <div class="px-5 pb-5 flex-1 flex flex-col space-y-4">
+          <div class="flex items-center justify-between">
+            <button data-child-nav="home" class="child-card !rounded-full w-9 h-9 flex items-center justify-center active:scale-95">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <div class="text-sm font-bold">⭐ 小橙子的成长宝盒</div>
+            <div class="w-9"></div>
+          </div>
+
+          <!-- Star Jar -->
+          <div class="child-card-primary p-4 flex items-center justify-between">
+            <div>
+              <div class="text-xs opacity-85">已点亮成长小星星</div>
+              <div class="text-3xl font-bold mt-0.5">${state.starsCount} 颗 ⭐</div>
+            </div>
+            <div class="text-4xl animate-float">🫙</div>
+          </div>
+
+          <!-- Favorite Stories -->
+          <div>
+            <div class="text-xs font-bold mb-2 opacity-85">❤️ 最爱听的故事</div>
+            <div class="space-y-2">
+              ${state.favorites.map(f => `
+                <div class="child-card p-3 flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold">${f.title}</div>
+                    <div class="text-[10px] child-muted mt-0.5">${f.voice} · ${f.date}</div>
+                  </div>
+                  <button data-child-nav="bedtime" class="w-8 h-8 rounded-full accent-btn flex items-center justify-center">
+                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Milestone Badges -->
+          <div>
+            <div class="text-xs font-bold mb-2 opacity-85">🏅 成长小勋章</div>
+            <div class="space-y-2">
+              ${state.milestones.map(m => `
+                <div class="child-card p-3 flex items-center gap-3">
+                  <span class="text-xl">${m.icon}</span>
+                  <div>
+                    <div class="text-xs font-semibold">${m.title}</div>
+                    <div class="text-[10px] child-muted">${m.date}</div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- PARENT MODE VIEWS (iOS Native Grouped List Style) ---
+    function renderParentView() {
+      let body = "";
+      if (state.parentTab === "voices") body = renderParentVoices();
+      else if (state.parentTab === "family") body = renderParentFamily();
+      else if (state.parentTab === "memories") body = renderParentMemories();
+      else body = renderParentControls();
+
+      const tabs = [
+        { id: "voices", label: "声音克隆", icon: "mic" },
+        { id: "family", label: "家庭故事", icon: "image" },
+        { id: "memories", label: "成长记忆", icon: "sparkles" },
+        { id: "controls", label: "家长控制", icon: "shield" }
+      ];
+
+      return `
+        <div class="flex-1 flex flex-col h-full bg-[#F2F2F7]">
+          <!-- iOS Nav Header -->
+          <div class="px-4 pt-1 pb-2.5 flex items-center justify-between bg-[#F2F2F7] shrink-0">
+            <button data-device-mode="child" class="text-xs font-semibold parent-accent flex items-center gap-0.5">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              儿童端
+            </button>
+            <div class="text-sm font-bold text-slate-900">家长管理中心</div>
+            <span class="text-[11px] font-medium text-slate-500">${state.childName}·${state.childAge}岁</span>
+          </div>
+
+          <!-- Scrollable Content -->
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 pb-4 space-y-3.5">
+            ${body}
+          </div>
+
+          <!-- iOS Bottom Tab Bar -->
+          <div class="bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-2 pb-1 grid grid-cols-4 shrink-0">
+            ${tabs.map(tb => {
+              const active = state.parentTab === tb.id;
+              return `
+                <button data-parent-tab="${tb.id}" class="flex flex-col items-center gap-0.5 py-0.5 ${active ? "parent-accent font-semibold" : "text-slate-400"}">
+                  <i data-lucide="${tb.icon}" class="w-5 h-5"></i>
+                  <span class="text-[10px]">${tb.label}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParentVoices() {
+      if (state.cloningStep === 1) {
+        const cf = state.cloneForm;
+        const sentences = [
+          "“宝贝晚安，月亮已经挂在树梢上啦。”",
+          "“不管爸爸妈妈在哪里，声音都会陪着你。”",
+          "“闭上眼睛，我们一起坐上星星小船吧。”"
+        ];
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">录制新家庭声纹</h3>
+              <button data-action="cancel-clone" class="text-xs text-slate-500">取消</button>
+            </div>
+
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">家庭角色</label>
+              <div class="flex flex-wrap gap-1.5">
+                ${["妈妈", "爸爸", "爷爷", "奶奶", "外婆"].map(r => `
+                  <button data-clone-role="${r}" class="px-2.5 py-1 rounded-lg text-xs font-medium border ${cf.role === r ? "parent-accent-bg border-transparent" : "bg-slate-50 border-slate-200 text-slate-700"}">${r}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">语音风格</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${["温柔哄睡", "活泼绘本"].map(s => `
+                  <button data-clone-style="${s}" class="py-1.5 rounded-lg text-xs font-medium border ${cf.style === s ? "parent-accent-bg border-transparent" : "bg-slate-50 border-slate-200 text-slate-700"}">${s}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+              <div class="text-[11px] font-bold text-slate-700 mb-1">引导朗读（已录 ${cf.recordedSentences}/3 句）</div>
+              <p class="text-xs text-slate-900 font-medium leading-relaxed">${sentences[Math.min(cf.recordedSentences, 2)]}</p>
+              <div class="mt-2.5 flex items-center gap-2">
+                <button data-action="record-sentence" class="flex-1 py-2 rounded-xl parent-accent-bg text-xs font-semibold flex items-center justify-center gap-1.5 active:scale-95">
+                  <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                  <span>${cf.recordedSentences < 3 ? `录制第 ${cf.recordedSentences + 1} 句` : "已录完 3 句 ✓"}</span>
+                </button>
+              </div>
+            </div>
+
+            <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer">
+              <input type="checkbox" id="clone-consent-cb" ${cf.agreed ? "checked" : ""} class="mt-0.5 rounded" />
+              <span>本人授权声纹仅用于家庭内部儿童陪伴，声纹经端侧加密且随时可永久销毁。</span>
+            </label>
+
+            <button data-action="finish-clone" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold ${cf.recordedSentences < 3 || !cf.agreed ? "opacity-40" : ""}">
+              ✨ 生成专属家庭声音
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <h3 class="text-sm font-bold text-slate-900">已授权家庭声音库</h3>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">声纹端到端加密</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3">只需录制 3 句温暖话语，即可为孩子生成熟悉的睡前讲故事声线。</p>
+
+          <div class="space-y-2.5">
+            ${state.voices.map(v => `
+              <div class="p-3 rounded-xl border ${v.id === state.activeVoiceId ? "border-indigo-300 bg-indigo-50/40" : "border-slate-100 bg-slate-50"} flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-2xl shrink-0">${v.emoji}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-slate-900 truncate">${v.name} <span class="font-normal text-slate-500">· ${v.style}</span></div>
+                    <div class="text-[10px] text-slate-500">${v.created}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button data-preview-voice="${v.id}" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700">试听</button>
+                  <button data-select-voice="${v.id}" class="px-2 py-1 rounded-lg text-[10px] font-semibold ${v.id === state.activeVoiceId ? "parent-accent-bg" : "bg-white border border-slate-200 text-slate-600"}">
+                    ${v.id === state.activeVoiceId ? "当前默认" : "设为默认"}
+                  </button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <button data-action="start-clone" class="mt-3.5 w-full py-2.5 rounded-xl parent-accent-bg text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>录制并克隆新的家庭声音</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderParentFamily() {
+      const f = state.newFamilyForm;
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">创作家庭专属故事</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">上传一张家庭照片 + 录制语音，AI 自动转化为宝宝专属绘本故事。</p>
+          </div>
+
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">1. 选择回忆照片</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { id: "zoo", label: "动物园合影", img: ASSETS.zoo },
+                { id: "moonlit", label: "星空露营", img: ASSETS.moonlit },
+                { id: "nordic", label: "秋日森林", img: ASSETS.nordic }
+              ].map(p => `
+                <button data-pick-photo="${p.id}" class="rounded-xl overflow-hidden border-2 transition-all ${f.photo === p.id ? "border-indigo-600" : "border-transparent opacity-75"}">
+                  <img src="${p.img}" alt="${p.label}" class="w-full h-14 object-cover" />
+                  <div class="text-[10px] py-1 text-center font-medium bg-slate-50">${p.label}</div>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] font-semibold text-slate-600 block mb-1">2. 故事主题 / 发生的小事</label>
+            <input id="family-title-input" type="text" value="${f.title}" placeholder="例如：周末第一次去海边捡贝壳" class="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50">
+            <div class="flex items-center gap-2">
+              <span>🎙️</span>
+              <div>
+                <div class="text-xs font-semibold text-slate-800">附带父母原声开场白</div>
+                <div class="text-[10px] text-slate-500">已录 8 秒：“宝贝，还记得那天吗？”</div>
+              </div>
+            </div>
+            <div data-action="toggle-family-voicenote" class="ios-switch ${f.voiceNote ? "on" : ""}"></div>
+          </div>
+
+          <button data-action="create-family-story" class="w-full py-2.5 rounded-xl parent-accent-bg text-xs font-bold active:scale-95 transition-transform">
+            ✨ AI 生成并同步到儿童端书架
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h4 class="text-xs font-bold text-slate-900 mb-2">已生成家庭故事（${state.familyStories.length} 本）</h4>
+          <div class="space-y-2">
+            ${state.familyStories.map(s => `
+              <div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50">
+                <img src="${s.image}" alt="${s.title}" class="w-11 h-11 rounded-lg object-cover shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-slate-800 truncate">${s.title}</div>
+                  <div class="text-[10px] text-slate-500">${s.date} · 已同步儿童端</div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParentMemories() {
+      return `
+        <!-- Weekly Insights -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[10px] text-slate-500">本周睡前陪伴</div>
+            <div class="text-lg font-bold text-slate-900 mt-0.5">5 晚 <span class="text-[11px] font-medium text-emerald-600">均14分入睡</span></div>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm">
+            <div class="text-[10px] text-slate-500">本周情绪与兴趣</div>
+            <div class="text-xs font-bold text-slate-900 mt-1">好奇心高 · 爱动物与星空</div>
+          </div>
+        </div>
+
+        <!-- Favorites -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold text-slate-900">宝宝最爱的故事（${state.favorites.length}）</h3>
+            <span class="text-[10px] text-slate-400">实时同步</span>
+          </div>
+          <div class="space-y-2">
+            ${state.favorites.map(f => `
+              <div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0">
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">${f.title}</div>
+                  <div class="text-[10px] text-slate-500">${f.voice} · ${f.date}</div>
+                </div>
+                <span class="text-amber-400 text-xs">★</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- Milestones -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-900">成长节点时间轴</h3>
+            <button data-action="add-milestone" class="text-[11px] font-semibold parent-accent">+ 记录节点</button>
+          </div>
+          <div class="space-y-2">
+            ${state.milestones.map(m => `
+              <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50">
+                <span class="text-lg">${m.icon}</span>
+                <div>
+                  <div class="text-xs font-semibold text-slate-800">${m.title}</div>
+                  <div class="text-[10px] text-slate-500 mt-0.5">${m.date} · <span class="parent-soft-bg px-1.5 py-0.5 rounded">${m.tag}</span></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderParentControls() {
+      const c = state.controls;
+      const pct = Math.min(100, Math.round((c.usedTodayMin / c.dailyLimitMin) * 100));
+      return `
+        <!-- Daily Time Limit -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-900">每日使用时长限制</h3>
+            <span class="text-xs font-bold parent-accent">${c.dailyLimitMin} 分钟/天</span>
+          </div>
+          <input id="limit-slider" type="range" min="15" max="90" step="5" value="${c.dailyLimitMin}" class="w-full accent-indigo-600" />
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full parent-accent-bg rounded-full transition-all" style="width:${pct}%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-500">
+            <span>今日已陪伴 ${c.usedTodayMin} 分钟</span>
+            <span>剩余 ${Math.max(0, c.dailyLimitMin - c.usedTodayMin)} 分钟</span>
+          </div>
+        </div>
+
+        <!-- Schedule & Content Safety -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+          <h3 class="text-xs font-bold text-slate-900">适龄分级与内容审核</h3>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${["2-4岁 启蒙", "4-6岁 探索", "6-8岁 成长"].map(g => `
+              <button data-age-group="${g}" class="py-1.5 rounded-xl text-[10px] font-semibold transition-all ${c.ageGroup === g ? "parent-accent-bg" : "bg-slate-100 text-slate-600"}">${g}</button>
+            `).join("")}
+          </div>
+
+          <div class="space-y-2.5 pt-1 text-xs">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-slate-800">睡前自动切换护眼模式</div>
+                <div class="text-[10px] text-slate-500">每日 ${c.bedtimeStart} 自动进入 · ${c.sleepLockTime} 休眠锁定</div>
+              </div>
+              <div data-toggle-control="eyeProtection" class="ios-switch ${c.eyeProtection ? "on" : ""}"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-slate-800">屏蔽恐怖/激烈情节</div>
+                <div class="text-[10px] text-slate-500">AI 故事与语音对话严格安全过滤</div>
+              </div>
+              <div data-toggle-control="filterScary" class="ios-switch ${c.filterScary ? "on" : ""}"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-slate-800">新生成故事先经家长审核</div>
+                <div class="text-[10px] text-slate-500">开启后 AI 新故事需确认后播放</div>
+              </div>
+              <div data-toggle-control="reviewNewStories" class="ios-switch ${c.reviewNewStories ? "on" : ""}"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interaction Logs -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm">
+          <h3 class="text-xs font-bold text-slate-900 mb-2">今日互动记录审计</h3>
+          <div class="space-y-2">
+            ${state.interactionLogs.slice(0, 5).map(log => `
+              <div class="p-2.5 rounded-xl bg-slate-50 text-[11px]">
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                  <span class="font-semibold text-slate-700">${log.type}</span>
+                  <span>${log.time} · ${log.mood}</span>
+                </div>
+                <div class="text-slate-600">${log.detail}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- iOS LOCKSCREEN / LIVE ACTIVITY VIEW ---
+    function renderLockscreenView() {
+      const v = getActiveVoice();
+      const b = state.bedtime;
+      return `
+        <div class="flex-1 flex flex-col justify-between px-5 pt-6 pb-8 text-center">
+          <div>
+            <div class="text-xs text-amber-200/80 font-medium">12月11日 星期五 · 睡前守护中</div>
+            <div class="text-6xl font-bold tracking-tight text-amber-50 mt-1">20:45</div>
+          </div>
+
+          <!-- iOS Live Activity Widget -->
+          <div class="text-left p-4 rounded-3xl bg-[#1F2340]/90 border border-amber-200/20 backdrop-blur-xl shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <img src="${ASSETS.moonlit}" alt="封面" class="w-11 h-11 rounded-xl object-cover border border-amber-200/30" />
+                <div>
+                  <div class="text-xs font-bold text-amber-50">《月亮邮差的小恐龙》</div>
+                  <div class="text-[11px] text-amber-200/75">${v.emoji} ${v.name} · 哄睡雨声</div>
+                </div>
+              </div>
+              <button data-action="toggle-sleep-audio" class="w-9 h-9 rounded-full bg-amber-400 text-indigo-950 flex items-center justify-center active:scale-95">
+                <i data-lucide="${b.isPlaying ? "pause" : "play"}" class="w-4 h-4 fill-current"></i>
+              </button>
+            </div>
+
+            <!-- Progress -->
+            <div>
+              <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                <div class="w-3/5 h-full bg-amber-300 rounded-full"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-amber-200/70 mt-1">
+                <span>正在淡出哄睡</span>
+                <span>剩余 ${b.timer} 分钟自动熄屏</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button data-device-mode="child" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold text-amber-100 backdrop-blur-md transition-all">
+              轻触解锁返回儿童端
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. PARENTAL GATE LOGIC
+    // =========================================================================
+    function openParentGate() {
+      const modal = document.getElementById("parent-gate-modal");
+      const a = 3, b = 4, ans = 12;
+      document.getElementById("gate-question").textContent = `${a} × ${b} = ?`;
+      document.getElementById("gate-options").innerHTML = [9, 12, 15].map(num => `
+        <button data-gate-ans="${num}" class="py-2.5 rounded-xl bg-slate-100 hover:bg-indigo-600 hover:text-white text-sm font-bold transition-colors">${num}</button>
+      `).join("");
+      modal.classList.remove("hidden");
+    }
+
+    function closeParentGate() {
+      document.getElementById("parent-gate-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 7. STUDIO TAB & THEME SWITCHING
+    // =========================================================================
+    function switchStudioTab(tab) {
+      state.studioTab = tab;
+      document.querySelectorAll(".studio-view").forEach(v => v.classList.add("hidden"));
+      document.getElementById(`studio-${tab}`).classList.remove("hidden");
+
+      document.querySelectorAll(".studio-tab-btn").forEach(btn => {
+        const active = btn.dataset.studioTab === tab;
+        btn.className = active
+          ? "studio-tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-slate-900 shadow-sm"
+          : "studio-tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900";
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setTheme(themeId) {
+      if (!THEMES[themeId]) return;
+      state.theme = themeId;
+
+      // Update header quick pills
+      document.querySelectorAll(".theme-quick-btn").forEach(btn => {
+        const active = btn.dataset.themePick === themeId;
+        if (active) {
+          btn.className = themeId === "moonlit"
+            ? "theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-indigo-950 text-amber-200 shadow-sm"
+            : themeId === "plush"
+              ? "theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-[#FF7B6B] text-white shadow-sm"
+              : "theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all bg-[#56735C] text-white shadow-sm";
+        } else {
+          btn.className = "theme-quick-btn px-2.5 py-1 rounded-lg text-xs font-medium transition-all text-slate-600 hover:text-slate-900";
+        }
+      });
+
+      // Update left theme cards
+      document.querySelectorAll(".theme-card-opt").forEach(btn => {
+        const active = btn.dataset.themePick === themeId;
+        btn.className = active
+          ? "theme-card-opt text-left p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 transition-all"
+          : "theme-card-opt text-left p-2.5 rounded-xl border-2 border-slate-200 bg-white hover:border-slate-300 transition-all";
+      });
+
+      document.getElementById("active-theme-summary").innerHTML = THEMES[themeId].summary;
+      renderPhone();
+    }
+
+    // =========================================================================
+    // 8. GLOBAL EVENT DELEGATION
+    // =========================================================================
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-studio-tab], [data-jump-tab], [data-theme-pick], [data-apply-theme], [data-device-mode], [data-quick-nav], [data-child-nav], [data-parent-tab], [data-action], [data-bedtime-stage], [data-select-voice], [data-toggle-sound], [data-goodnight-reply], [data-pick-hero], [data-pick-mood], [data-kid-say], [data-open-family], [data-gate-ans], [data-preview-voice], [data-clone-role], [data-clone-style], [data-pick-photo], [data-age-group], [data-toggle-control], #global-audio-btn, #gate-cancel-btn, #gate-skip-btn");
+      if (!t) return;
+
+      // Studio Tabs
+      if (t.dataset.studioTab) { switchStudioTab(t.dataset.studioTab); return; }
+      if (t.dataset.jumpTab) { switchStudioTab(t.dataset.jumpTab); return; }
+
+      // Theme Picker
+      if (t.dataset.themePick) {
+        setTheme(t.dataset.themePick);
+        showToast(`已切换视觉方向：${THEMES[t.dataset.themePick].name}`);
+        return;
+      }
+      if (t.dataset.applyTheme) {
+        setTheme(t.dataset.applyTheme);
+        switchStudioTab("prototype");
+        state.deviceMode = "child";
+        state.childScreen = "home";
+        renderPhone();
+        showToast(`已将「${THEMES[t.dataset.applyTheme].name}」应用到原型`);
+        return;
+      }
+
+      // Global Audio Button
+      if (t.id === "global-audio-btn") {
+        SleepAudio.toggle();
+        renderPhone();
+        return;
+      }
+
+      // Device Mode Switcher
+      if (t.dataset.deviceMode) {
+        state.deviceMode = t.dataset.deviceMode;
+        closeParentGate();
+        renderPhone();
+        return;
+      }
+
+      // Quick Feature Nav from Left Panel
+      if (t.dataset.quickNav) {
+        const [mode, screen] = t.dataset.quickNav.split(":");
+        state.deviceMode = mode;
+        if (mode === "child") state.childScreen = screen;
+        else state.parentTab = screen;
+        renderPhone();
+        return;
+      }
+
+      // Child Navigation
+      if (t.dataset.childNav) {
+        state.childScreen = t.dataset.childNav;
+        state.activeFamilyStoryId = null;
+        renderPhone();
+        return;
+      }
+
+      // Parent Tabs
+      if (t.dataset.parentTab) {
+        state.parentTab = t.dataset.parentTab;
+        state.cloningStep = 0;
+        renderPhone();
+        return;
+      }
+
+      // Parental Gate
+      if (t.id === "gate-cancel-btn") { closeParentGate(); return; }
+      if (t.id === "gate-skip-btn") {
+        closeParentGate();
+        state.deviceMode = "parent";
+        renderPhone();
+        return;
+      }
+      if (t.dataset.gateAns) {
+        if (Number(t.dataset.gateAns) === 12) {
+          closeParentGate();
+          state.deviceMode = "parent";
+          renderPhone();
+          showToast("家长验证通过");
+        } else {
+          showToast("答案不对哦，请再试一次");
+        }
+        return;
+      }
+
+      // Bedtime Stage
+      if (t.dataset.bedtimeStage) {
+        state.bedtime.stage = Number(t.dataset.bedtimeStage);
+        renderPhone();
+        return;
+      }
+
+      // Voice Selection
+      if (t.dataset.selectVoice) {
+        state.activeVoiceId = t.dataset.selectVoice;
+        const v = getActiveVoice();
+        showToast(`已切换讲述声音：${v.name}`);
+        renderPhone();
+        return;
+      }
+
+      // Preview Voice in Parent Mode
+      if (t.dataset.previewVoice) {
+        const v = state.voices.find(x => x.id === t.dataset.previewVoice);
+        SleepAudio.playChime();
+        showToast(`${v.emoji} ${v.name}试听：「${v.sampleText}」`);
+        return;
+      }
+
+      // Sound Mixer Toggle
+      if (t.dataset.toggleSound) {
+        const s = t.dataset.toggleSound;
+        if (s === "lullaby") state.bedtime.lullabyOn = !state.bedtime.lullabyOn;
+        if (s === "rain") state.bedtime.rainOn = !state.bedtime.rainOn;
+        if (s === "wind") state.bedtime.windOn = !state.bedtime.windOn;
+        SleepAudio.updateLevels();
+        renderPhone();
+        return;
+      }
+
+      // Goodnight Dialogue Reply
+      if (t.dataset.goodnightReply) {
+        const v = getActiveVoice();
+        const map = {
+          hug: {
+            kid: "🤗 想要一个大大的抱抱！",
+            ai: `${v.role}的声音给你一个暖暖的云朵抱抱～闭上眼睛就能感觉到暖和哦。`
+          },
+          happy: {
+            kid: "🌟 我今天画了一只大恐龙！",
+            ai: `哇，${state.childName}真棒呀！今晚梦里大恐龙也会来给你鼓掌呢。`
+          },
+          night: {
+            kid: "🌙 晚安啦，我准备睡觉啦",
+            ai: `晚安宝贝，${v.role}的声音会陪你到天亮，祝你做个甜甜的梦。`
+          }
+        };
+        const pair = map[t.dataset.goodnightReply];
+        state.bedtime.goodnightLog.push({ from: "kid", text: pair.kid });
+        state.bedtime.goodnightLog.push({ from: "ai", text: pair.ai });
+        if (t.dataset.goodnightReply === "night") {
+          setTimeout(() => { state.bedtime.stage = 3; renderPhone(); }, 700);
+        }
+        renderPhone();
+        return;
+      }
+
+      // Story Builder Picks
+      if (t.dataset.pickHero) { state.storyBuilder.hero = t.dataset.pickHero; renderPhone(); return; }
+      if (t.dataset.pickMood) { state.storyBuilder.mood = t.dataset.pickMood; renderPhone(); return; }
+
+      // Child Voice Chat Quick Prompts
+      if (t.dataset.kidSay) {
+        const q = t.dataset.kidSay;
+        const answers = {
+          "为什么月亮跟着我走？": "因为月亮离我们超级超级远呀！就像你在远处看一座大山，不管你走到哪里，月亮都会温柔地看着小橙子回家哦。",
+          "我今天交了新朋友！": "哇太棒啦！能和新朋友一起玩真开心，明天你还可以把今天听的小恐龙故事分享给新朋友听呢！",
+          "我晚上有点怕黑…": "没关系呀，黑夜只是天空盖上了深蓝色的小被子。打开妈妈的声音和月亮灯，小星熊会一直守在床边陪你的。",
+          "小恐龙怎么睡觉呀？": "小恐龙会找一块软软的蕨类草垫，把长尾巴卷成一个圈，听着树叶沙沙的雨声呼噜呼噜睡着啦！"
+        };
+        state.chat.messages.push({ from: "kid", text: q, time: "刚刚" });
+        state.chat.messages.push({ from: "ai", text: answers[q] || "小橙子说得真有趣！我们一起来探索这个秘密吧！", time: "刚刚" });
+        state.starsCount += 1;
+        state.interactionLogs.unshift({ time: "刚刚", type: "语音对话", detail: `提问：「${q}」`, mood: "积极互动" });
+        SleepAudio.playChime();
+        renderPhone();
+        return;
+      }
+
+      // Open Family Story
+      if (t.dataset.openFamily !== undefined) {
+        state.activeFamilyStoryId = t.dataset.openFamily || null;
+        renderPhone();
+        return;
+      }
+
+      // Parent Clone Form Picks
+      if (t.dataset.cloneRole) { state.cloneForm.role = t.dataset.cloneRole; renderPhone(); return; }
+      if (t.dataset.cloneStyle) { state.cloneForm.style = t.dataset.cloneStyle; renderPhone(); return; }
+
+      // Parent Family Photo Pick
+      if (t.dataset.pickPhoto) { state.newFamilyForm.photo = t.dataset.pickPhoto; renderPhone(); return; }
+
+      // Parent Controls Age Group & Toggles
+      if (t.dataset.ageGroup) { state.controls.ageGroup = t.dataset.ageGroup; showToast(`已切换适龄过滤：${t.dataset.ageGroup}`); renderPhone(); return; }
+      if (t.dataset.toggleControl) {
+        const key = t.dataset.toggleControl;
+        state.controls[key] = !state.controls[key];
+        renderPhone();
+        return;
+      }
+
+      // General Actions
+      const act = t.dataset.action;
+      if (act === "open-parent-gate") { openParentGate(); return; }
+      if (act === "cycle-voice") {
+        const idx = state.voices.findIndex(v => v.id === state.activeVoiceId);
+        state.activeVoiceId = state.voices[(idx + 1) % state.voices.length].id;
+        showToast(`已切换声音：${getActiveVoice().name}`);
+        renderPhone();
+        return;
+      }
+      if (act === "toggle-sleep-audio") {
+        SleepAudio.toggle();
+        renderPhone();
+        return;
+      }
+      if (act === "cycle-timer") {
+        const opts = [15, 30, 45];
+        state.bedtime.timer = opts[(opts.indexOf(state.bedtime.timer) + 1) % opts.length];
+        showToast(`定时关闭已设为 ${state.bedtime.timer} 分钟`);
+        renderPhone();
+        return;
+      }
+      if (act === "generate-ai-story") {
+        const { hero, mood } = state.storyBuilder;
+        const v = getActiveVoice();
+        state.storyBuilder.generated = {
+          title: `《${mood}的${hero}与星星糖果》`,
+          body: `在一个暖融融的傍晚，一只${mood}的${hero}坐在云朵秋千上。这时，${v.role}温柔的声音从星星里飘出来：「${state.childName}，你看，${hero}正在找一颗会发光的勇敢糖果呢！」于是${state.childName}和${hero}拉起手，一起数亮了天上的七颗小星星，心里变得又暖和又踏实。`
+        };
+        state.interactionLogs.unshift({ time: "刚刚", type: "AI 故事", detail: `生成并收听《${mood}的${hero}与星星糖果》`, mood });
+        SleepAudio.playChime();
+        renderPhone();
+        return;
+      }
+      if (act === "fav-generated-story") {
+        if (state.storyBuilder.generated) {
+          state.favorites.unshift({
+            id: "fav_" + Date.now(),
+            title: state.storyBuilder.generated.title,
+            voice: getActiveVoice().name,
+            date: "刚刚"
+          });
+          state.starsCount += 1;
+          showToast("已收藏到成长宝盒，获得 1 颗小星星 ⭐");
+          renderPhone();
+        }
+        return;
+      }
+      if (act === "reset-story") {
+        state.storyBuilder.generated = null;
+        renderPhone();
+        return;
+      }
+      if (act === "toggle-voice-orb") {
+        state.chat.listening = !state.chat.listening;
+        renderPhone();
+        if (state.chat.listening) {
+          setTimeout(() => {
+            if (!state.chat.listening) return;
+            state.chat.listening = false;
+            state.chat.messages.push({ from: "kid", text: "今天星星为什么一闪一闪的？", time: "刚刚" });
+            state.chat.messages.push({ from: "ai", text: "因为星星在天上眨眼睛向小橙子说晚安呀！每一颗亮晶晶的星星都在守护你的美梦呢。", time: "刚刚" });
+            state.interactionLogs.unshift({ time: "刚刚", type: "语音对话", detail: "提问：「今天星星为什么一闪一闪的？」", mood: "好奇探索" });
+            SleepAudio.playChime();
+            renderPhone();
+          }, 1400);
+        }
+        return;
+      }
+      if (act === "play-family-story") {
+        SleepAudio.playChime();
+        showToast("正在播放父母原声与家庭绘本朗读 🔊");
+        return;
+      }
+      if (act === "start-clone") {
+        state.cloningStep = 1;
+        state.cloneForm = { role: "爷爷", style: "温柔哄睡", agreed: true, recordedSentences: 0 };
+        renderPhone();
+        return;
+      }
+      if (act === "cancel-clone") {
+        state.cloningStep = 0;
+        renderPhone();
+        return;
+      }
+      if (act === "record-sentence") {
+        if (state.cloneForm.recordedSentences < 3) {
+          state.cloneForm.recordedSentences += 1;
+          SleepAudio.playChime();
+          showToast(`已完成第 ${state.cloneForm.recordedSentences} 句声纹采集`);
+          renderPhone();
+        }
+        return;
+      }
+      if (act === "finish-clone") {
+        if (state.cloneForm.recordedSentences < 3 || !state.cloneForm.agreed) {
+          showToast("请先完成 3 句朗读并勾选声纹授权协议");
+          return;
+        }
+        const emojiMap = { "妈妈": "👩", "爸爸": "👨", "爷爷": "👴", "奶奶": "👵", "外婆": "👵" };
+        const newId = "v_" + Date.now();
+        state.voices.push({
+          id: newId,
+          name: `${state.cloneForm.role}的声音`,
+          role: state.cloneForm.role,
+          style: state.cloneForm.style,
+          emoji: emojiMap[state.cloneForm.role] || "🎙️",
+          created: "刚刚克隆 · 声纹加密",
+          sampleText: `小橙子，这是${state.cloneForm.role}专门为你录制的温暖声音哦！`
+        });
+        state.activeVoiceId = newId;
+        state.cloningStep = 0;
+        SleepAudio.playChime();
+        showToast(`「${state.cloneForm.role}的声音」克隆成功，已同步至儿童端！`);
+        renderPhone();
+        return;
+      }
+      if (act === "toggle-family-voicenote") {
+        state.newFamilyForm.voiceNote = !state.newFamilyForm.voiceNote;
+        renderPhone();
+        return;
+      }
+      if (act === "create-family-story") {
+        const titleInput = document.getElementById("family-title-input");
+        const title = (titleInput && titleInput.value.trim()) || "秋日公园捡落叶的午后";
+        const imgMap = { zoo: ASSETS.zoo, moonlit: ASSETS.moonlit, nordic: ASSETS.nordic };
+        state.familyStories.unshift({
+          id: "fs_" + Date.now(),
+          title,
+          date: "刚刚",
+          voiceId: state.activeVoiceId,
+          image: imgMap[state.newFamilyForm.photo] || ASSETS.zoo,
+          hasVoiceNote: state.newFamilyForm.voiceNote,
+          summary: `由父母照片与原声创作的专属回忆：《${title}》。`,
+          content: `这一天，爸爸妈妈和小橙子一起度过了难忘的「${title}」。风轻轻吹过，小橙子的笑声像银铃一样洒满一路。AI 把这张珍贵的照片和父母的温暖声音织成了专属绘本，以后每个夜晚想听的时候，它都会一直在这里陪着你。`
+        });
+        state.newFamilyForm.title = "";
+        SleepAudio.playChime();
+        showToast(`家庭故事《${title}》已生成并同步到儿童端！`);
+        renderPhone();
+        return;
+      }
+      if (act === "add-milestone") {
+        state.milestones.unshift({
+          id: "m_" + Date.now(),
+          icon: "🌟",
+          title: "和妈妈声音一起完成了今晚的晚安对话",
+          date: "刚刚",
+          tag: "温馨瞬间"
+        });
+        state.starsCount += 1;
+        showToast("已记录新的成长节点！");
+        renderPhone();
+        return;
+      }
+    });
+
+    // Input & Change Listeners
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "limit-slider") {
+        state.controls.dailyLimitMin = Number(e.target.value);
+        renderPhone();
+      }
+      if (e.target.id === "family-title-input") {
+        state.newFamilyForm.title = e.target.value;
+      }
+    });
+
+    document.addEventListener("change", (e) => {
+      if (e.target.id === "clone-consent-cb") {
+        state.cloneForm.agreed = e.target.checked;
+        renderPhone();
+      }
+    });
+
+    // Init
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPhone();
+    });
+  </script>
+</body>
+</html>
