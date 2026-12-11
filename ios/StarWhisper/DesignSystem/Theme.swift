@@ -72,6 +72,7 @@ public struct ThemeTokens: Sendable {
                 id: .nordic,
                 name: "自然木作绘本风",
                 mascotName: "木作小狐狸",
+                mascotAsset: "nordic",
                 mascotGreeting: "森林里静悄悄的，我们一起听听家的声音吧。",
                 cornerRadius: 22,
                 canvasTop: Color(hex: 0xF4EFE6),
