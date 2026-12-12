@@ -43,6 +43,7 @@ public struct StoryBuilderView: View {
         .navigationBarHidden(true)
         .onAppear { enteredAt = Date() }
         .onDisappear {
+            store.voicePlayer.stop()
             store.speechService.stop()
             let mins = max(0, Int(Date().timeIntervalSince(enteredAt) / 60))
             if mins > 0 {
@@ -138,7 +139,7 @@ public struct StoryBuilderView: View {
                 generatedStory = await store.generateStory(hero: selectedHero, mood: selectedMood)
                 isGenerating = false
                 if let s = generatedStory, s.reviewStatus == .approved {
-                    store.speechService.speak(s.body, role: store.activeVoice.role)
+                    store.playAudioOrTTS(text: s.body, role: store.activeVoice.role, rawAudioURL: s.audioUrl)
                 }
             }
         } label: {

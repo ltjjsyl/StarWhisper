@@ -69,10 +69,21 @@ class VoiceOut(CamelModel):
     created_at: datetime
     consent_at: datetime
     sample_text: str
+    provider_name: str = "mock"
 
 
 class VoicePatchIn(CamelModel):
     is_default: bool
+
+
+class SynthesizeIn(CamelModel):
+    text: str = Field(min_length=1, max_length=2000)
+    style: str | None = None
+
+
+class SynthesizeOut(CamelModel):
+    audio_url: str | None = None
+    provider_name: str
 
 
 class ConsentPhraseOut(CamelModel):

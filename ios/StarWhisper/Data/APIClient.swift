@@ -108,7 +108,8 @@ public final class RemoteStarWhisperService: StarWhisperService, @unchecked Send
         style: String,
         phraseId: String,
         consentAudio: Data,
-        sampleAudios: [Data]
+        sampleAudios: [Data],
+        sampleTexts: [String]
     ) async throws -> VoiceProfile {
         let boundary = "Boundary-\(UUID().uuidString)"
         var req = makeRequest(path: "voices", method: "POST")
@@ -119,6 +120,10 @@ public final class RemoteStarWhisperService: StarWhisperService, @unchecked Send
         body.appendFormField(name: "style", value: style, boundary: boundary)
         body.appendFormField(name: "phraseId", value: phraseId, boundary: boundary)
         body.appendFormField(name: "consentAgreed", value: "true", boundary: boundary)
+        if let textsData = try? encoder.encode(sampleTexts),
+           let textsJSON = String(data: textsData, encoding: .utf8) {
+            body.appendFormField(name: "sampleTexts", value: textsJSON, boundary: boundary)
+        }
         body.appendFileField(
             name: "consentAudio",
             filename: "consent.wav",
@@ -148,6 +153,14 @@ public final class RemoteStarWhisperService: StarWhisperService, @unchecked Send
             throw StarWhisperError.network("未获取到新声音")
         }
         return last
+    }
+
+    public func synthesizeVoice(id: String, text: String, style: String?) async throws -> SynthesizeResponse {
+        struct Body: Encodable { let text: String; let style: String? }
+        var req = makeRequest(path: "voices/\(id)/synthesize", method: "POST")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try encoder.encode(Body(text: text, style: style))
+        return try await send(req)
     }
 
     public func setDefaultVoice(id: String) async throws -> VoiceProfile {

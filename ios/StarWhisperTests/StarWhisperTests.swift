@@ -98,4 +98,23 @@ final class StarWhisperTests: XCTestCase {
         XCTAssertEqual(decoded.name, "小橙子")
         XCTAssertEqual(decoded.starsCount, 20)
     }
+
+    func testVoiceURLResolverHandlesRelativeAbsoluteAndNil() {
+        XCTAssertNil(VoiceURLResolver.resolve(nil, baseURLString: "http://localhost:8000"))
+        XCTAssertNil(VoiceURLResolver.resolve("   ", baseURLString: "http://localhost:8000"))
+
+        let rel = VoiceURLResolver.resolve("/api/v1/media/tts/abc.wav", baseURLString: "http://localhost:8000")
+        XCTAssertEqual(rel?.absoluteString, "http://localhost:8000/api/v1/media/tts/abc.wav")
+
+        let abs = VoiceURLResolver.resolve("https://cdn.example.com/voice.mp3", baseURLString: "http://localhost:8000")
+        XCTAssertEqual(abs?.absoluteString, "https://cdn.example.com/voice.mp3")
+    }
+
+    func testMockServiceSynthesizeReturnsNilForTTSFallback() async throws {
+        let svc = MockStarWhisperService()
+        let snap = try await svc.bootstrap(childName: nil, childAge: nil)
+        let synth = try await svc.synthesizeVoice(id: snap.voices[0].id, text: "宝贝晚安", style: "温柔哄睡")
+        XCTAssertEqual(synth.providerName, "mock")
+        XCTAssertNil(synth.audioUrl)
+    }
 }

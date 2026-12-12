@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
@@ -19,6 +19,29 @@ class GeneratedFamilyStory:
     title: str
     summary: str
     content: str
+
+
+@dataclass
+class VoiceCloneRequest:
+    voice_id: str
+    role: str
+    style: str
+    sample_paths: list[str]
+    sample_texts: list[str] = field(default_factory=list)
+    consent_audio_path: str | None = None
+
+
+@dataclass
+class VoiceCloneResult:
+    provider_name: str
+    provider_voice_id: str
+    metadata: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass
+class SynthesizeResult:
+    audio_url: str | None
+    content_type: str = "audio/wav"
 
 
 class LLMProvider(Protocol):
@@ -55,12 +78,27 @@ class ASRProvider(Protocol):
     def transcribe(self, audio_bytes: bytes, language: str = "zh-CN") -> str: ...
 
 
-class TTSProvider(Protocol):
-    def synthesize(self, text: str, voice_id: str) -> str | None: ...
+class VoiceAdapter(Protocol):
+    """Unified middleware interface for voice cloning + synthesis + deletion.
 
+    Swap between Mock, cloud APIs (Volcengine / CosyVoice / ElevenLabs),
+    or self-hosted local inference (Fish Speech / CosyVoice / GPT-SoVITS)
+    by implementing this single Protocol and registering it in registry.py.
+    """
 
-class VoiceCloneProvider(Protocol):
-    def clone_voice(self, role: str, style: str, sample_paths: list[str]) -> str: ...
+    name: str
+
+    def clone_voice(self, req: VoiceCloneRequest) -> VoiceCloneResult: ...
+
+    def synthesize(
+        self,
+        *,
+        text: str,
+        provider_voice_id: str,
+        style: str = "",
+    ) -> SynthesizeResult | None: ...
+
+    def delete_voice(self, provider_voice_id: str) -> None: ...
 
 
 class ImageProvider(Protocol):

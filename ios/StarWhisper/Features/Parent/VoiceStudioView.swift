@@ -28,7 +28,7 @@ public struct VoiceStudioView: View {
                         }
                         Spacer()
                         Button("试听") {
-                            store.speechService.speak(voice.sampleText, role: voice.role)
+                            Task { await store.previewVoice(voice) }
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -225,7 +225,8 @@ private struct VoiceCloneSheet: View {
                 style: style,
                 phraseId: cp.phraseId,
                 consentAudio: cAudio,
-                sampleAudios: sampleAudios
+                sampleAudios: sampleAudios,
+                sampleTexts: guidedSentences
             )
             isSubmitting = false
             if ok { dismiss() }

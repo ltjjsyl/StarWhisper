@@ -47,7 +47,8 @@ Snapshot     { "child": Child, "voices": [Voice], "controls": Controls, "familyS
 | PATCH | `/child` | `{ name?, age? }` | `Child` |
 | GET | `/voices` | – | `[Voice]` |
 | POST | `/voices/consent-phrase` | – | `{ "phraseId", "phrase": "我是妈妈，我自愿授权…（含4位随机数字）", "expiresAt" }` (10 min TTL) |
-| POST | `/voices` | multipart: `role`, `style`, `phraseId`, `consentAgreed=true`, files `consentAudio`, `samples` ×3 (wav/m4a, each ≤5MB, ≥1s) | `202 Job` |
+| POST | `/voices` | multipart: `role`, `style`, `phraseId`, `consentAgreed=true`, optional `sampleTexts` (JSON string[]), files `consentAudio`, `samples` ×3 (wav/m4a, each ≤5MB, ≥1s) | `202 Job` |
+| POST | `/voices/{id}/synthesize` | `{ "text": str, "style"?: str }` | `{ "audioUrl": str \| null, "providerName": str }` |
 | PATCH | `/voices/{id}` | `{ isDefault: true }` | `Voice` (unsets others) |
 | DELETE | `/voices/{id}` | – | `204`; hard-deletes samples; cannot delete last ready voice → 409 |
 | GET | `/jobs/{id}` | – | `Job` |

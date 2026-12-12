@@ -5,37 +5,40 @@ from app.providers.base import (
     ASRProvider,
     ImageProvider,
     LLMProvider,
-    TTSProvider,
-    VoiceCloneProvider,
+    VoiceAdapter,
 )
 from app.providers.mock.impl import (
     MockASRProvider,
     MockImageProvider,
     MockLLMProvider,
-    MockTTSProvider,
-    MockVoiceCloneProvider,
 )
+from app.providers.registry import get_voice_adapter
 
 
 @dataclass(frozen=True)
 class ProviderBundle:
     llm: LLMProvider
     asr: ASRProvider
-    tts: TTSProvider
-    voice_clone: VoiceCloneProvider
+    voice: VoiceAdapter
     image: ImageProvider
 
 
 def get_providers() -> ProviderBundle:
-    if settings.ai_provider == "mock":
-        return ProviderBundle(
-            llm=MockLLMProvider(),
-            asr=MockASRProvider(),
-            tts=MockTTSProvider(),
-            voice_clone=MockVoiceCloneProvider(),
-            image=MockImageProvider(),
-        )
-    raise NotImplementedError(
-        f"AI provider '{settings.ai_provider}' is not implemented in Phase 1. "
-        "Set AI_PROVIDER=mock, or implement real providers in app/providers/real/."
+    llm_name = settings.effective_llm_provider
+    asr_name = settings.effective_asr_provider
+    image_name = settings.effective_image_provider
+    voice_name = settings.effective_voice_provider
+
+    if llm_name != "mock":
+        raise NotImplementedError(f"LLM provider '{llm_name}' is not implemented yet.")
+    if asr_name != "mock":
+        raise NotImplementedError(f"ASR provider '{asr_name}' is not implemented yet.")
+    if image_name != "mock":
+        raise NotImplementedError(f"Image provider '{image_name}' is not implemented yet.")
+
+    return ProviderBundle(
+        llm=MockLLMProvider(),
+        asr=MockASRProvider(),
+        voice=get_voice_adapter(voice_name),
+        image=MockImageProvider(),
     )

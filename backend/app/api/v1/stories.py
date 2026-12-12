@@ -61,7 +61,16 @@ def generate_story(
     )
     out_check = safety_filter.check(gen.body, enabled=controls.filter_scary)
     final_body = gen.body if out_check.safe else (out_check.redirect_reply or gen.body)
-    audio_url = providers.tts.synthesize(final_body, voice.id)
+
+    from app.providers.registry import get_voice_adapter
+
+    voice_adapter = get_voice_adapter(voice.provider_name)
+    synth = voice_adapter.synthesize(
+        text=final_body,
+        provider_voice_id=voice.provider_voice_id or voice.id,
+        style=voice.style,
+    )
+    audio_url = synth.audio_url if synth else None
 
     review_status = "pending" if controls.review_new_stories else "approved"
     story = Story(

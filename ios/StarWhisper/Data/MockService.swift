@@ -137,7 +137,8 @@ public actor MockStarWhisperService: StarWhisperService {
         style: String,
         phraseId: String,
         consentAudio: Data,
-        sampleAudios: [Data]
+        sampleAudios: [Data],
+        sampleTexts: [String]
     ) async throws -> VoiceProfile {
         guard sampleAudios.count == 3 else {
             throw StarWhisperError.serverError(code: "invalid_sample_count", message: "请录制 3 句引导朗读")
@@ -157,7 +158,8 @@ public actor MockStarWhisperService: StarWhisperService {
             isDefault: false,
             createdAt: now,
             consentAt: now,
-            sampleText: "\(child.name)，这是\(role.rawValue)专门为你录制的温暖声音礼物哦！"
+            sampleText: "\(child.name)，这是\(role.rawValue)专门为你录制的温暖声音礼物哦！",
+            providerName: "mock"
         )
         voices.append(v)
         logs.insert(
@@ -165,6 +167,10 @@ public actor MockStarWhisperService: StarWhisperService {
             at: 0
         )
         return v
+    }
+
+    public func synthesizeVoice(id: String, text: String, style: String?) async throws -> SynthesizeResponse {
+        SynthesizeResponse(audioUrl: nil, providerName: "mock")
     }
 
     public func setDefaultVoice(id: String) async throws -> VoiceProfile {

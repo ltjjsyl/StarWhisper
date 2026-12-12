@@ -142,6 +142,7 @@ public struct VoiceProfile: Codable, Identifiable, Equatable, Sendable {
     public var createdAt: Date
     public var consentAt: Date
     public var sampleText: String
+    public var providerName: String?
 
     public init(
         id: String,
@@ -153,7 +154,8 @@ public struct VoiceProfile: Codable, Identifiable, Equatable, Sendable {
         isDefault: Bool,
         createdAt: Date,
         consentAt: Date,
-        sampleText: String
+        sampleText: String,
+        providerName: String? = "mock"
     ) {
         self.id = id
         self.name = name
@@ -165,6 +167,17 @@ public struct VoiceProfile: Codable, Identifiable, Equatable, Sendable {
         self.createdAt = createdAt
         self.consentAt = consentAt
         self.sampleText = sampleText
+        self.providerName = providerName
+    }
+}
+
+public struct SynthesizeResponse: Codable, Sendable {
+    public var audioUrl: String?
+    public var providerName: String
+
+    public init(audioUrl: String?, providerName: String) {
+        self.audioUrl = audioUrl
+        self.providerName = providerName
     }
 }
 

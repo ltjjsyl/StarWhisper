@@ -10,8 +10,10 @@ public protocol StarWhisperService: Sendable {
         style: String,
         phraseId: String,
         consentAudio: Data,
-        sampleAudios: [Data]
+        sampleAudios: [Data],
+        sampleTexts: [String]
     ) async throws -> VoiceProfile
+    func synthesizeVoice(id: String, text: String, style: String?) async throws -> SynthesizeResponse
     func setDefaultVoice(id: String) async throws -> VoiceProfile
     func deleteVoice(id: String) async throws
     func generateStory(hero: StoryHero, mood: StoryMood, voiceId: String) async throws -> StoryItem

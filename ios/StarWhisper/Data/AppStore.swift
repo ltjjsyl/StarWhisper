@@ -64,6 +64,7 @@ public final class AppStore {
 
     public let audioEngine = SleepAudioEngine()
     public let speechService = SpeechService()
+    public let voicePlayer: CompositeVoicePlayer
     public let screenDimmer = ScreenDimmer()
     public let liveActivity = LiveActivityManager()
 
@@ -72,6 +73,8 @@ public final class AppStore {
     private var clockTask: Task<Void, Never>?
 
     public init() {
+        let speech = SpeechService()
+        self.voicePlayer = CompositeVoicePlayer(fallbackTTS: speech)
         if let saved = UserDefaults.standard.string(forKey: "sw_device_id") {
             self.deviceId = saved
         } else {
@@ -272,7 +275,8 @@ public final class AppStore {
         style: String,
         phraseId: String,
         consentAudio: Data,
-        sampleAudios: [Data]
+        sampleAudios: [Data],
+        sampleTexts: [String]
     ) async -> Bool {
         do {
             let created = try await service.createVoice(
@@ -280,7 +284,8 @@ public final class AppStore {
                 style: style,
                 phraseId: phraseId,
                 consentAudio: consentAudio,
-                sampleAudios: sampleAudios
+                sampleAudios: sampleAudios,
+                sampleTexts: sampleTexts
             )
             voices.append(created)
             activeVoiceId = created.id
@@ -292,6 +297,21 @@ public final class AppStore {
             showToast(error.localizedDescription)
             return false
         }
+    }
+
+    public func playAudioOrTTS(
+        text: String,
+        role: String,
+        rawAudioURL: String?,
+        onFinish: (() -> Void)? = nil
+    ) {
+        let resolved = VoiceURLResolver.resolve(rawAudioURL, baseURLString: serverURLString)
+        voicePlayer.speak(text: text, role: role, audioURL: resolved, onFinish: onFinish)
+    }
+
+    public func previewVoice(_ voice: VoiceProfile) async {
+        let resp = try? await service.synthesizeVoice(id: voice.id, text: voice.sampleText, style: voice.style)
+        playAudioOrTTS(text: voice.sampleText, role: voice.role, rawAudioURL: resp?.audioUrl)
     }
 
     public func setDefaultVoice(id: String) async {

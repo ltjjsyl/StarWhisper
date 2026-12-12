@@ -2,7 +2,14 @@ import random
 import time
 
 from app.config import settings
-from app.providers.base import ChatReply, GeneratedFamilyStory, GeneratedStory
+from app.providers.base import (
+    ChatReply,
+    GeneratedFamilyStory,
+    GeneratedStory,
+    SynthesizeResult,
+    VoiceCloneRequest,
+    VoiceCloneResult,
+)
 
 CANNED_CHAT_ANSWERS: dict[str, tuple[str, str]] = {
     "为什么月亮跟着我走？": (
@@ -159,17 +166,30 @@ class MockASRProvider:
         return "今天星星为什么一闪一闪的？"
 
 
-class MockTTSProvider:
-    def synthesize(self, text: str, voice_id: str) -> str | None:
-        # Phase 1: iOS uses on-device AVSpeechSynthesizer when audioUrl is null.
-        return None
+class MockVoiceAdapter:
+    name = "mock"
 
-
-class MockVoiceCloneProvider:
-    def clone_voice(self, role: str, style: str, sample_paths: list[str]) -> str:
+    def clone_voice(self, req: VoiceCloneRequest) -> VoiceCloneResult:
         if settings.mock_latency > 0:
             time.sleep(settings.mock_latency)
-        return f"mock_model_{role}_{style}"
+        return VoiceCloneResult(
+            provider_name=self.name,
+            provider_voice_id=f"mock_{req.voice_id}",
+            metadata={"role": req.role, "style": req.style},
+        )
+
+    def synthesize(
+        self,
+        *,
+        text: str,
+        provider_voice_id: str,
+        style: str = "",
+    ) -> SynthesizeResult | None:
+        # Phase 1 mock: return None so iOS falls back to on-device AVSpeechSynthesizer.
+        return None
+
+    def delete_voice(self, provider_voice_id: str) -> None:
+        return None
 
 
 class MockImageProvider:

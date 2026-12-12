@@ -63,6 +63,8 @@ class Voice(Base):
     consent_phrase: Mapped[str | None] = mapped_column(Text, nullable=True)
     sample_text: Mapped[str] = mapped_column(Text, default="", nullable=False)
     sample_dir: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    provider_name: Mapped[str] = mapped_column(String(64), default="mock", nullable=False)
+    provider_voice_id: Mapped[str | None] = mapped_column(String(256), nullable=True)
 
     family: Mapped["Family"] = relationship(back_populates="voices")
 

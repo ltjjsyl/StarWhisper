@@ -30,12 +30,16 @@ ruff check .
 MOCK_LATENCY=0 pytest -q
 ```
 
-## 二期接入真实 AI Provider
+## 语音克隆中间层与适配器切换
 
-在 `app/providers/real/` 下实现 `app/providers/base.py` 中的 5 个 Protocol，并在 `app/providers/factory.py` 中注册：
-- `LLMProvider`：通义千问 / 豆包（须使用已完成生成式 AI 备案的模型）
-- `VoiceCloneProvider` & `TTSProvider`：火山引擎声音复刻 / 阿里 CosyVoice
-- `ASRProvider`：端侧 `SFSpeechRecognizer` 优先，云端可选讯飞 / 火山 ASR
-- `ImageProvider`：通义万相 / 即梦绘本风格化
+语音克隆 / 合成 / 销毁已统一收敛到 `app/providers/base.py` 的 `VoiceAdapter` 协议与 `app/providers/registry.py` 注册表，业务代码无需改动：
+
+- **内置适配器**：
+  - `VOICE_PROVIDER=mock`（默认）：Mock 克隆，合成返回 `null` 由 iOS 端侧 TTS 兜底
+  - `VOICE_PROVIDER=local_http`：通用自建本地 HTTP 适配器（`app/providers/voice/local_http.py`），通过 `LOCAL_VOICE_BASE_URL` 对接本地部署的 CosyVoice / Fish Speech / GPT-SoVITS 推理网关
+- **新增云端或本地适配器**：
+  1. 实现 `VoiceAdapter`（`clone_voice` / `synthesize` / `delete_voice`）；
+  2. 在 `app/providers/registry.py` 调用 `register_voice_adapter("volcengine", VolcengineVoiceAdapter)`；
+  3. 环境变量设置 `VOICE_PROVIDER=volcengine` 即可生效（不影响 `LLM_PROVIDER` 等其他能力）。
 
 **上线前合规要求**：完成深度合成算法备案与生成内容标识、配置云端儿童内容安全审核、落实《儿童个人信息保护规则》与声纹单独同意留痕。
