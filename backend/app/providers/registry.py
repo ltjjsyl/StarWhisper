@@ -2,11 +2,14 @@ from collections.abc import Callable
 
 from app.providers.base import VoiceAdapter
 from app.providers.mock.impl import MockVoiceAdapter
+from app.providers.voice.dashscope import DashScopeVoiceAdapter
 from app.providers.voice.local_http import LocalHTTPVoiceAdapter
 
 _VOICE_ADAPTERS: dict[str, Callable[[], VoiceAdapter]] = {
     "mock": MockVoiceAdapter,
     "local_http": LocalHTTPVoiceAdapter,
+    "dashscope": DashScopeVoiceAdapter,
+    "aliyun": DashScopeVoiceAdapter,
 }
 
 

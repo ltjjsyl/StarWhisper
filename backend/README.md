@@ -36,6 +36,7 @@ MOCK_LATENCY=0 pytest -q
 
 - **内置适配器**：
   - `VOICE_PROVIDER=mock`（默认）：Mock 克隆，合成返回 `null` 由 iOS 端侧 TTS 兜底
+  - `VOICE_PROVIDER=dashscope`（别名 `aliyun`）：阿里云百炼（Model Studio）适配（`app/providers/voice/dashscope.py`），支持 **CosyVoice**（`cosyvoice-v3-flash` / `cosyvoice-v3-plus` / `cosyvoice-v3.5-plus`）与 **Qwen-Audio-TTS**（`qwen-audio-3.1-tts-plus` / `flash`）的音色复刻、状态轮询、非流式语音合成、自然语言语气指令与一键删除；自动拼接 3 句 WAV 样本并支持 `enable_aigc_tag` 隐性标识
   - `VOICE_PROVIDER=local_http`：通用自建本地 HTTP 适配器（`app/providers/voice/local_http.py`），通过 `LOCAL_VOICE_BASE_URL` 对接本地部署的 CosyVoice / Fish Speech / GPT-SoVITS 推理网关
 - **新增云端或本地适配器**：
   1. 实现 `VoiceAdapter`（`clone_voice` / `synthesize` / `delete_voice`）；

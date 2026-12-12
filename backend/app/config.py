@@ -20,6 +20,20 @@ class Settings(BaseSettings):
     local_voice_base_url: str = "http://127.0.0.1:9880"
     local_voice_timeout: float = 30.0
 
+    # Aliyun Model Studio (百炼 / DashScope) Qwen-Audio-TTS & CosyVoice
+    dashscope_api_key: str = ""
+    dashscope_workspace_id: str = ""
+    dashscope_region: str = "cn-beijing"
+    dashscope_base_url: str = ""
+    dashscope_voice_model: str = "cosyvoice-v3-flash"
+    dashscope_voice_prefix: str = "swvoice"
+    dashscope_audio_format: str = "mp3"
+    dashscope_sample_rate: int = 24000
+    dashscope_enable_aigc_tag: bool = True
+    dashscope_poll_interval: float = 1.0
+    dashscope_poll_timeout: float = 60.0
+    dashscope_timeout: float = 30.0
+
     mock_latency: float = 1.0
     timezone: str = "Asia/Shanghai"
 
