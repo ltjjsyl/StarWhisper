@@ -39,8 +39,8 @@ public final class CompositeVoicePlayer: VoicePlaybackProviding {
     private var endObserver: NSObjectProtocol?
     private var onFinish: (() -> Void)?
 
-    public init(fallbackTTS: SpeechService = SpeechService()) {
-        self.fallbackTTS = fallbackTTS
+    public init(fallbackTTS: SpeechService? = nil) {
+        self.fallbackTTS = fallbackTTS ?? SpeechService()
     }
 
     public func speak(text: String, role: String = "妈妈", audioURL: URL? = nil, onFinish: (() -> Void)? = nil) {
